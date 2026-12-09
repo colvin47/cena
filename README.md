@@ -1,30 +1,58 @@
-# CENA — música independente local
+# CENA
 
-CENA é mantido em um monorepo com o site na raiz e o aplicativo Android em `mobile/`.
-O site serve como apoio e divulgação. O app Android é o produto principal instalável.
+O CENA é uma plataforma de streaming musical independente e agenda cultural local. O app Android é o produto principal instalável. O site é a camada de apoio para descoberta, catálogo público, agenda, divulgação e Centro do Criador.
+
+O repositório oficial é [`colvin47/cena`](https://github.com/colvin47/cena). Ele usa um monorepo: o site fica na raiz e o app Expo fica em `mobile/`.
+
+## Estrutura
+
+- `client/`: interface React do site.
+- `server/`: Express, tRPC, autenticação, autorização, storage e banco.
+- `shared/`: tipos e dados compartilhados pelo site.
+- `drizzle/`: schema, journal, snapshots e migrações.
+- `mobile/`: app Android Expo Router, com dependências próprias.
+- `scripts/`: inspeções e rotinas operacionais.
+- `docs/`: arquitetura, operação e histórico preservado.
+- `legacy/`: código de uma linha web antiga, fora do build atual.
+
+Leia [`docs/README.md`](docs/README.md) para a documentação organizada e [`CONTRIBUTING.md`](CONTRIBUTING.md) antes de alterar o projeto.
 
 ## Site
 
-React / Express / tRPC / Drizzle, adaptado do template Sandbox web-db-user.
+Requisitos: Node.js compatível com o ambiente e pnpm 10.18.0.
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Validação:
+
+```bash
+pnpm check
+pnpm test
+pnpm build
+```
+
+O build gera `dist/public/` e `dist/index.js`. O servidor usa `PORT` quando definido e assume `3000` por padrão.
 
 ## Android
 
-O app Expo Router tem dependências e lockfile próprios para evitar que o ciclo de release móvel altere o build web.
+O Android possui lockfile e workspace próprios. Não misture suas dependências com as do site.
 
-- `cd mobile && pnpm install --frozen-lockfile`: instalar dependências do app.
-- `cd mobile && pnpm check`: validar TypeScript do Android.
-- `cd mobile && npx expo export --platform android`: validar a exportação Android.
-- `cd mobile && eas build --profile preview --platform android`: gerar o APK de preview quando o EAS estiver autenticado.
+```bash
+cd mobile
+pnpm install --frozen-lockfile
+pnpm check
+npx expo export --platform android
+```
 
-As alterações de contrato entre site, API e app devem ser revisadas no mesmo commit. Migrações do banco ficam versionadas em `drizzle/`, mas não são aplicadas automaticamente durante a validação.
+Para desenvolver com Expo, use `pnpm start`. Para gerar um APK de preview, use `eas build --profile preview --platform android` após autenticar no EAS. A entrega Android só é concluída com build `Succeeded`, APK disponível e QA em aparelho físico.
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+## Banco, privacidade e segurança
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+Migrações ficam versionadas em `drizzle/`, mas não são aplicadas automaticamente durante a validação. O banco compartilhado exige autorização específica para mudanças.
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+O CENA é exclusivo para maiores de 18 anos. A data de nascimento é privada. Métricas de ouvintes são agregadas e não expõem nomes, e-mails ou identificadores individuais. O produto não processa pagamentos, checkout ou reservas.
+
+Nunca versione `.env`, credenciais, tokens, cookies ou artefatos de build. Não use force-push.

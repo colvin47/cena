@@ -47,7 +47,7 @@
 ## Pré-lançamento
 
 - [x] Rotas públicas de termos de uso, privacidade, regras da comunidade, direitos autorais e contato/suporte foram adicionadas ao app.
-- [x] O documento único `HANDOFF_CENA.md` registra checkpoint, arquitetura, comandos, validações, pendências e roteiro do primeiro piloto.
+- [x] O documento `docs/operations/current-handoff.md` registra o estado operacional atual, regras de produto e próximos passos.
 - [ ] Substituir o texto de canal de contato do piloto pelo e-mail oficial e revisar os documentos com a pessoa responsável pelo projeto antes da abertura pública.
 - [x] Administradores podem criar notificações personalizadas com título, mensagem e link opcional; o aviso é persistido para todas as contas e aparece no centro de notificações.
 

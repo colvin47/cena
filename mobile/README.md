@@ -1,6 +1,6 @@
 # CENA Mobile
 
-Aplicativo Android portátil em Expo Router/React Native para descobrir música independente, tocar faixas, acompanhar eventos e consultar tickets/merch do CENA. Este repositório é fonte do app, independente do CENA Web; não inclui cópia de banco, usuários, uploads ou credenciais.
+Aplicativo Android portátil em Expo Router/React Native para descobrir música independente, tocar faixas, acompanhar eventos e consultar tickets/merch do CENA. Este diretório é a fonte do app dentro do monorepo CENA; não inclui cópia de banco, usuários, uploads ou credenciais.
 
 ## Configurar e executar
 
@@ -18,4 +18,4 @@ As consultas públicas de tickets e merchandise usam `scene.eventTickets` e `sce
 - Conteúdo de demonstração é identificado como amostra e não é tratado como publicação real.
 - O app precisa de conectividade para consultar o catálogo e transmitir áudio; mídia não é copiada nem mantida offline.
 - Este pacote contém código Expo para importar em outro perfil; não contém APK/AAB assinado. A geração de artefato Android deve ser feita pelo Dashboard/EAS após a importação e configuração dos identificadores/credenciais desse perfil.
-- O backend precisa aplicar `drizzle/0007_mobile_oauth_tickets.sql` e configurar `CENA_PUBLIC_BASE_URL` e `CENA_MOBILE_APP_CALLBACK_URIS` antes de validar login/publicação ponta a ponta.
+- O backend precisa aplicar a migração ativa registrada no journal (`drizzle/0007_young_maelstrom.sql`) e configurar `CENA_PUBLIC_BASE_URL` e `CENA_MOBILE_APP_CALLBACK_URIS` antes de validar login/publicação ponta a ponta. Essa aplicação exige autorização específica.
