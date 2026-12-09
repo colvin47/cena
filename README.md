@@ -1,58 +1,30 @@
-# CENA — o som da sua cidade
+# CENA — música independente local
 
-Plataforma brasileira para descobrir e fazer circular música independente por cidade. O projeto reúne catálogo musical, perfis de artistas, agenda de eventos, playlists e reprodução de faixas.
+CENA é mantido em um monorepo com o site na raiz e o aplicativo Android em `mobile/`.
+O site serve como apoio e divulgação. O app Android é o produto principal instalável.
 
-## Tecnologias
+## Site
 
-- **Frontend:** React, TypeScript e Vite.
-- **Backend:** Node.js, Express e tRPC.
-- **Dados:** MySQL com Drizzle ORM e migrations versionadas.
-- **Autenticação e arquivos:** Manus OAuth e armazenamento do projeto.
-- **Build de produção:** Dockerfile na raiz; Node 22 e pnpm 10.18.0.
+React / Express / tRPC / Drizzle, adaptado do template Sandbox web-db-user.
 
-## Desenvolvimento local
+- `pnpm dev`: development server; honors `PORT` (default 3000).
+- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
+- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
+- `pnpm check` / `pnpm test`: types and application tests.
 
-Requisitos: Node.js 22 e Corepack habilitado.
+## Android
 
-```bash
-corepack enable
-corepack pnpm install --frozen-lockfile
-corepack pnpm dev
-```
+O app Expo Router tem dependências e lockfile próprios para evitar que o ciclo de release móvel altere o build web.
 
-O servidor de desenvolvimento usa a porta 3000 por padrão e respeita a variável `PORT`.
+- `cd mobile && pnpm install --frozen-lockfile`: instalar dependências do app.
+- `cd mobile && pnpm check`: validar TypeScript do Android.
+- `cd mobile && npx expo export --platform android`: validar a exportação Android.
+- `cd mobile && eas build --profile preview --platform android`: gerar o APK de preview quando o EAS estiver autenticado.
 
-Comandos úteis:
+As alterações de contrato entre site, API e app devem ser revisadas no mesmo commit. Migrações do banco ficam versionadas em `drizzle/`, mas não são aplicadas automaticamente durante a validação.
 
-```bash
-pnpm check       # verificação TypeScript
-pnpm test        # testes automatizados seguros
-pnpm build       # build de frontend e servidor
-pnpm start       # inicia o build de produção
-pnpm db:migrate  # aplica migrations no banco configurado
-```
+Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
 
-`pnpm db:migrate` e `pnpm db:push` alteram o banco conectado. Não os execute contra produção sem autorização, revisão e backup. Testes de integração que escrevem dados devem usar um banco isolado por `TEST_DATABASE_URL`.
+`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
 
-## Estrutura do repositório
-
-- `client/`: aplicação React, páginas, componentes e estilos.
-- `server/`: API Express/tRPC, autenticação, regras de acesso e consultas.
-- `shared/`: tipos e regras compartilhadas entre cliente e servidor.
-- `drizzle/`: schema e migrations do banco.
-- `public/`: manifesto, rotas e arquivos públicos.
-- `scripts/`: rotinas de manutenção.
-- `Dockerfile`: build e inicialização do servidor em produção.
-- `docs/`: documentação de operação e publicação.
-
-## GitHub não é o servidor do site
-
-O repositório [`diego47colvin-debug/cena`](https://github.com/diego47colvin-debug/cena) guarda o código. A branch `main` contém as melhorias de cobertura municipal e rotas de detalhe. **Neste momento não há um workflow em `.github/workflows` que publique o site ao receber um push.**
-
-O aplicativo usa backend Express/tRPC e banco MySQL; por isso, GitHub Pages sozinho não consegue executá-lo. A cópia Webdev nova está publicada no Manus em `https://cenaapp-rgtrg8.manus.space`. O site antigo, `https://cena-kn4vk68m.manus.space`, é outro projeto e permanece separado. O envio deste repositório para o GitHub, por si só, não altera nenhum desses sites.
-
-Veja [`docs/publicacao.md`](docs/publicacao.md) antes de publicar. Ele explica o que está configurado hoje e o que falta para automatizar uma publicação que comece no GitHub.
-
-## Segurança
-
-Não envie arquivos `.env`, senhas, tokens, chaves, dados de usuários ou arquivos de produção para o Git. Configure segredos no ambiente de hospedagem. Revise cada migration e cada mudança de schema antes de aplicá-la ao banco de produção.
+Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.

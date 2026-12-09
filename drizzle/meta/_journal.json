@@ -40,78 +40,29 @@
     {
       "idx": 5,
       "version": "5",
-      "when": 1794090202237,
-      "tag": "0005_idempotent_tracks",
+      "when": 1795126275669,
+      "tag": "0005_confused_johnny_blaze",
       "breakpoints": true
     },
     {
       "idx": 6,
       "version": "5",
-      "when": 1794091919383,
-      "tag": "0006_audit_logs",
+      "when": 1795176070082,
+      "tag": "0006_powerful_masque",
       "breakpoints": true
     },
     {
       "idx": 7,
       "version": "5",
-      "when": 1794092204114,
-      "tag": "0007_admin_roles",
+      "when": 1795272933557,
+      "tag": "0007_young_maelstrom",
       "breakpoints": true
     },
     {
-      "idx": 8,
+      "idx": 18,
       "version": "5",
-      "when": 1794092369671,
-      "tag": "0008_collective_permissions",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "5",
-      "when": 1794092499358,
-      "tag": "0009_collective_content",
-      "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "5",
-      "when": 1794093398134,
-      "tag": "0010_collective_invites",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "5",
-      "when": 1794098415512,
-      "tag": "0011_collective_invite_declines",
-      "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "5",
-      "when": 1794100000000,
-      "tag": "0012_track_booklet_pages",
-      "breakpoints": true
-    },
-    {
-      "idx": 13,
-      "version": "5",
-      "when": 1794101000000,
-      "tag": "0013_release_controls",
-      "breakpoints": true
-    },
-    {
-      "idx": 14,
-      "version": "5",
-      "when": 1794167350029,
-      "tag": "0014_external_track_sources",
-      "breakpoints": true
-    },
-    {
-      "idx": 15,
-      "version": "5",
-      "when": 1794997311372,
-      "tag": "0015_mobile_oauth_tickets",
+      "when": 1795445606416,
+      "tag": "0018_confused_christian_walker",
       "breakpoints": true
     }
   ]

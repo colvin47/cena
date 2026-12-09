@@ -1,0 +1,1 @@
+ALTER TABLE artists MODIFY COLUMN profileType ENUM('solo','band','mc','producer','dj','collective','label','venue','bar','zine','cultural_space','festival','media','record_store','organizer','other') NOT NULL DEFAULT 'solo';

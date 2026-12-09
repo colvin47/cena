@@ -56,3 +56,21 @@ O segundo ciclo transforma o MVP de streaming regional em infraestrutura de cena
 
 ## Ciclo 3 — cobertura nacional
 A localização deixa de ser uma lista fixa de cidades paulistas. O cliente consulta a lista oficial de municípios do IBGE, exibe município com UF e reutiliza o mesmo campo em descoberta, cadastro de ouvinte, perfil de artista, upload e agenda. O backend preserva a cidade como texto normalizado para manter compatibilidade com o banco existente; cidades sem dados persistidos exibem vazio regional, sem fallback indevido para Campinas. O caso de validação prioritário é Porto Alegre, RS.
+
+## Ciclo 4 — Centro do Criador
+O Centro do Criador será uma área privada e mobile-first para artistas e divulgadores culturais administrarem a presença pública sem misturar ferramentas de ouvinte. A primeira entrega reutiliza as entidades já existentes no banco e deixa explícitos os limites do MVP: faixas podem estar publicadas, aguardando revisão ou retiradas; upload/processamento e rascunhos persistentes serão adicionados quando houver uma fila de processamento durável. Eventos continuam informativos, merchandise abre links externos e nenhum pagamento ou checkout acontece no CENA.
+
+### Entregas de produto
+- Criar a rota privada `/criador`, acessível apenas a contas autenticadas com perfil de artista/divulgador, com resumo do perfil, métricas agregadas, catálogo de faixas, agenda, merchandise e prévia pública.
+- Listar as faixas do próprio perfil com formato, duração, data e estado de publicação; oferecer retirada de publicação sem apagar o histórico do registro.
+- Permitir cadastrar, editar e remover itens de merchandise informativo com preço, estoque e URL externa; comunicar que compra e pagamento acontecem fora do CENA.
+- Exibir reproduções, ouvintes únicos, seguidores, interesses em eventos e cidades agregadas somente quando houver pelo menos cinco ouvintes, sem nomes, e-mails ou identificadores individuais.
+- Exibir Pix, link de apoio e merchandise como apoio externo, com aviso claro de que o CENA não processa pagamentos.
+- Preparar o mesmo contrato tRPC para o Android, que consumirá o Centro do Criador em uma tela privada na área Conta.
+
+### Estrutura
+- `server/db.ts` e `server/routers.ts`: consultas e mutações privadas de catálogo e merchandise, sempre limitadas ao proprietário do perfil.
+- `client/src/pages/Home.tsx`: rota e componentes do Centro do Criador, prévia pública e gerenciamento contextual.
+- `client/src/index.css`: cartões de métricas, estados de catálogo, formulário de merchandise e layout mobile-first.
+- `client/public/manus-routes.json`: manifesto da nova rota privada.
+- `/tmp/cena-build-work/mobile/lib/cena-api.ts` e `/tmp/cena-build-work/mobile/app/account.tsx`: contrato e primeira tela Android depois da validação web.

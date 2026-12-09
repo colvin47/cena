@@ -1,12 +1,14 @@
 import { relations } from "drizzle-orm";
 import {
   artists,
+  eventTicketLots,
   collectiveMembers,
   collectives,
   eventInterests,
   events,
   follows,
   moderationReports,
+  merchandiseItems,
   playlistTracks,
   playlists,
   trackCredits,
@@ -34,6 +36,7 @@ export const artistsRelations = relations(artists, ({ one, many }) => ({
   followers: many(follows),
   collectiveMemberships: many(collectiveMembers),
   credits: many(trackCredits),
+  merchandise: many(merchandiseItems),
 }));
 
 export const collectivesRelations = relations(collectives, ({ one, many }) => ({
@@ -62,6 +65,15 @@ export const trackCreditsRelations = relations(trackCredits, ({ one }) => ({
 export const eventsRelations = relations(events, ({ one, many }) => ({
   artist: one(artists, { fields: [events.artistId], references: [artists.id] }),
   interests: many(eventInterests),
+  ticketLots: many(eventTicketLots),
+}));
+
+export const eventTicketLotsRelations = relations(eventTicketLots, ({ one }) => ({
+  event: one(events, { fields: [eventTicketLots.eventId], references: [events.id] }),
+}));
+
+export const merchandiseItemsRelations = relations(merchandiseItems, ({ one }) => ({
+  artist: one(artists, { fields: [merchandiseItems.artistId], references: [artists.id] }),
 }));
 
 export const playlistsRelations = relations(playlists, ({ one, many }) => ({

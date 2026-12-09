@@ -1,7 +1,9 @@
 import {
   boolean,
+  decimal,
   index,
   int,
+  date,
   mysqlEnum,
   mysqlTable,
   primaryKey,
@@ -15,12 +17,14 @@ export const users = mysqlTable("users", {
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
+  dateOfBirth: date("dateOfBirth", { mode: "string" }),
+  adultVerifiedAt: timestamp("adultVerifiedAt"),
+  emailVerifiedAt: timestamp("emailVerifiedAt"),
   city: varchar("city", { length: 120 }),
   favoriteGenres: varchar("favoriteGenres", { length: 255 }),
   publicBio: text("publicBio"),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  adminRole: mysqlEnum("adminRole", ["owner", "moderator", "agenda"]).default("moderator").notNull(),
   accountType: mysqlEnum("accountType", ["listener", "artist"]).default("listener").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -34,7 +38,7 @@ export const artists = mysqlTable(
     ownerId: int("ownerId").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 160 }).notNull(),
     handle: varchar("handle", { length: 80 }).notNull().unique(),
-    profileType: mysqlEnum("profileType", ["solo", "band", "mc", "producer", "dj", "collective", "label", "venue"]).default("solo").notNull(),
+    profileType: mysqlEnum("profileType", ["solo", "band", "mc", "producer", "dj", "collective", "label", "venue", "bar", "zine", "cultural_space", "festival", "media", "record_store", "organizer", "other"]).default("solo").notNull(),
     bio: text("bio"),
     manifesto: text("manifesto"),
     genre: varchar("genre", { length: 80 }),
@@ -47,6 +51,8 @@ export const artists = mysqlTable(
     pixUrl: varchar("pixUrl", { length: 255 }),
     merchUrl: text("merchUrl"),
     isVerified: boolean("isVerified").default(false).notNull(),
+    hiddenAt: timestamp("hiddenAt"),
+    deletedAt: timestamp("deletedAt"),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
@@ -79,63 +85,29 @@ export const collectiveMembers = mysqlTable(
     collectiveId: int("collectiveId").notNull().references(() => collectives.id, { onDelete: "cascade" }),
     artistId: int("artistId").notNull().references(() => artists.id, { onDelete: "cascade" }),
     memberRole: varchar("memberRole", { length: 100 }),
-    permission: mysqlEnum("permission", ["owner", "editor", "agenda", "member"]).default("member").notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   table => ({ pk: primaryKey({ columns: [table.collectiveId, table.artistId] }), artistIdx: index("idx_collective_members_artist").on(table.artistId) }),
 );
 
-export const collectiveInvites = mysqlTable(
-  "collectiveInvites",
-  {
-    id: int("id").autoincrement().primaryKey(),
-    collectiveId: int("collectiveId").notNull().references(() => collectives.id, { onDelete: "cascade" }),
-    inviterId: int("inviterId").notNull().references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: varchar("tokenHash", { length: 128 }).notNull().unique(),
-    permission: mysqlEnum("permission", ["editor", "agenda", "member"]).default("member").notNull(),
-    email: varchar("email", { length: 320 }),
-    expiresAt: timestamp("expiresAt").notNull(),
-    acceptedAt: timestamp("acceptedAt"),
-    declinedAt: timestamp("declinedAt"),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-  },
-  table => ({ collectiveIdx: index("idx_collective_invites_collective").on(table.collectiveId), tokenIdx: index("idx_collective_invites_token").on(table.tokenHash) }),
-);
-export const mobileOAuthTickets = mysqlTable(
-  "mobileOAuthTickets",
-  {
-    id: int("id").autoincrement().primaryKey(),
-    tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
-    openId: varchar("openId", { length: 64 }).notNull(),
-    name: text("name"),
-    email: varchar("email", { length: 320 }),
-    loginMethod: varchar("loginMethod", { length: 64 }),
-    expiresAt: timestamp("expiresAt").notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-  },
-  table => ({ expiresAtIdx: index("idx_mobile_oauth_tickets_expires_at").on(table.expiresAt) }),
-);
 export const tracks = mysqlTable(
   "tracks",
   {
     id: int("id").autoincrement().primaryKey(),
     artistId: int("artistId").notNull().references(() => artists.id, { onDelete: "cascade" }),
-    collectiveId: int("collectiveId").references(() => collectives.id, { onDelete: "set null" }),
     title: varchar("title", { length: 180 }).notNull(),
     album: varchar("album", { length: 180 }),
     genre: varchar("genre", { length: 80 }),
     city: varchar("city", { length: 120 }).notNull(),
     description: text("description"),
-    releaseType: mysqlEnum("releaseType", ["single", "album", "demo", "live", "split", "compilation"]).default("single").notNull(),
-    releaseDate: timestamp("releaseDate"),
+    releaseType: mysqlEnum("releaseType", ["single", "ep", "album", "demo", "live", "split", "compilation"]).default("single").notNull(),
     visibility: mysqlEnum("visibility", ["public", "private"]).default("public").notNull(),
-    sourceType: mysqlEnum("sourceType", ["upload", "spotify", "youtube", "bandcamp", "soundcloud"]).default("upload").notNull(),
-    externalUrl: text("externalUrl"),
+    releaseDate: timestamp("releaseDate"),
     creditsNote: text("creditsNote"),
-    coverUrl: text("coverUrl"),
+    lyrics: text("lyrics"),
     bookletPages: text("bookletPages"),
+    coverUrl: text("coverUrl"),
     audioUrl: text("audioUrl"),
-    idempotencyKey: varchar("idempotencyKey", { length: 64 }).notNull().unique(),
     durationSeconds: int("durationSeconds"),
     rightsDeclared: boolean("rightsDeclared").default(false).notNull(),
     rightsDeclaredAt: timestamp("rightsDeclaredAt"),
@@ -165,7 +137,6 @@ export const events = mysqlTable(
   {
     id: int("id").autoincrement().primaryKey(),
     artistId: int("artistId").notNull().references(() => artists.id, { onDelete: "cascade" }),
-    collectiveId: int("collectiveId").references(() => collectives.id, { onDelete: "set null" }),
     name: varchar("name", { length: 180 }).notNull(),
     venue: varchar("venue", { length: 180 }).notNull(),
     city: varchar("city", { length: 120 }).notNull(),
@@ -180,10 +151,59 @@ export const events = mysqlTable(
     ticketUrl: text("ticketUrl"),
     canceledAt: timestamp("canceledAt"),
     cancelReason: text("cancelReason"),
+    hiddenAt: timestamp("hiddenAt"),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
   table => ({ cityDateIdx: index("idx_events_city_date").on(table.city, table.eventDate), typeIdx: index("idx_events_type").on(table.eventType), artistIdx: index("idx_events_artist").on(table.artistId) }),
+);
+
+export const eventTicketLots = mysqlTable(
+  "eventTicketLots",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    eventId: int("eventId").notNull().references(() => events.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 160 }).notNull(),
+    price: decimal("price", { precision: 10, scale: 2 }).notNull().default("0.00"),
+    quantityAvailable: int("quantityAvailable").notNull().default(0),
+    pixKey: varchar("pixKey", { length: 255 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({ eventIdx: index("idx_event_ticket_lots_event").on(table.eventId) }),
+);
+
+export const merchandiseItems = mysqlTable(
+  "merchandiseItems",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    artistId: int("artistId").notNull().references(() => artists.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 180 }).notNull(),
+    description: text("description"),
+    price: decimal("price", { precision: 10, scale: 2 }).notNull().default("0.00"),
+    stock: int("stock").notNull().default(0),
+    externalUrl: text("externalUrl"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({ artistIdx: index("idx_merchandise_items_artist").on(table.artistId) }),
+);
+
+export const mobileOAuthTickets = mysqlTable(
+  "mobileOAuthTickets",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    stateId: varchar("stateId", { length: 64 }).notNull().unique(),
+    appState: varchar("appState", { length: 256 }).notNull(),
+    appStateHash: varchar("appStateHash", { length: 64 }).notNull(),
+    redirectUri: varchar("redirectUri", { length: 2048 }).notNull(),
+    ticketHash: varchar("ticketHash", { length: 64 }),
+    openId: varchar("openId", { length: 64 }),
+    expiresAt: timestamp("expiresAt").notNull(),
+    usedAt: timestamp("usedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => ({ stateIdx: index("idx_mobile_oauth_state").on(table.stateId), ticketIdx: index("idx_mobile_oauth_ticket").on(table.ticketHash) }),
 );
 
 export const playlists = mysqlTable(
@@ -277,25 +297,15 @@ export const moderationReports = mysqlTable(
     reason: varchar("reason", { length: 120 }).notNull(),
     details: text("details"),
     status: mysqlEnum("status", ["open", "reviewed", "resolved", "rejected"]).default("open").notNull(),
+    action: varchar("action", { length: 40 }),
+    resolutionNote: text("resolutionNote"),
+    reviewedBy: int("reviewedBy").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     resolvedAt: timestamp("resolvedAt"),
   },
   table => ({ targetIdx: index("idx_reports_target").on(table.targetType, table.targetId), statusIdx: index("idx_reports_status").on(table.status) }),
 );
 
-export const auditLogs = mysqlTable(
-  "auditLogs",
-  {
-    id: int("id").autoincrement().primaryKey(),
-    actorId: int("actorId").notNull().references(() => users.id, { onDelete: "cascade" }),
-    action: varchar("action", { length: 120 }).notNull(),
-    targetType: varchar("targetType", { length: 40 }).notNull(),
-    targetId: int("targetId"),
-    metadata: text("metadata"),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-  },
-  table => ({ actorDateIdx: index("idx_audit_actor_date").on(table.actorId, table.createdAt), targetIdx: index("idx_audit_target").on(table.targetType, table.targetId) }),
-);
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type Artist = typeof artists.$inferSelect;
@@ -310,6 +320,12 @@ export type TrackCredit = typeof trackCredits.$inferSelect;
 export type InsertTrackCredit = typeof trackCredits.$inferInsert;
 export type Event = typeof events.$inferSelect;
 export type InsertEvent = typeof events.$inferInsert;
+export type EventTicketLot = typeof eventTicketLots.$inferSelect;
+export type InsertEventTicketLot = typeof eventTicketLots.$inferInsert;
+export type MerchandiseItem = typeof merchandiseItems.$inferSelect;
+export type InsertMerchandiseItem = typeof merchandiseItems.$inferInsert;
+export type MobileOAuthTicket = typeof mobileOAuthTickets.$inferSelect;
+export type InsertMobileOAuthTicket = typeof mobileOAuthTickets.$inferInsert;
 export type Playlist = typeof playlists.$inferSelect;
 export type InsertPlaylist = typeof playlists.$inferInsert;
 export type PlaylistTrack = typeof playlistTracks.$inferSelect;
@@ -326,5 +342,3 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 export type ModerationReport = typeof moderationReports.$inferSelect;
 export type InsertModerationReport = typeof moderationReports.$inferInsert;
-export type AuditLog = typeof auditLogs.$inferSelect;
-export type InsertAuditLog = typeof auditLogs.$inferInsert;

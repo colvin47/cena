@@ -9,4 +9,6 @@ export const ENV = {
   get isProduction() { return process.env.NODE_ENV === "production"; },
   get forgeApiUrl() { return process.env.MANUS_API_URL ?? ""; },
   get forgeApiKey() { return process.env.MANUS_API_KEY ?? ""; },
+  get publicBaseUrl() { return process.env.CENA_PUBLIC_BASE_URL ?? "https://cenaapp-rgtrg8wt.manus.space"; },
+  get mobileCallbackUris() { return process.env.CENA_MOBILE_APP_CALLBACK_URIS ?? "cena://oauth/callback"; },
 };

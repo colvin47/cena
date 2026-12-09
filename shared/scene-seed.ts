@@ -1,3 +1,5 @@
+import { sceneGenres as catalogGenres } from "./scene-taxonomy";
+
 export type SceneTrack = {
   id: number;
   title: string;
@@ -6,13 +8,12 @@ export type SceneTrack = {
   genre: string;
   city: string;
   duration: number;
+  album?: string;
+  description?: string;
+  lyrics?: string;
   cover: string;
-  bookletPages?: string[];
   accent: string;
   audioUrl?: string;
-  sourceType?: "upload" | "spotify" | "youtube" | "bandcamp" | "soundcloud";
-  externalUrl?: string;
-  embedUrl?: string | null;
   releaseType?: "single" | "album" | "demo" | "live" | "split" | "compilation";
   creditsNote?: string;
 };
@@ -21,7 +22,7 @@ export type SceneArtist = {
   id: number;
   name: string;
   handle: string;
-  profileType?: "solo" | "band" | "mc" | "producer" | "dj" | "collective" | "label" | "venue";
+  profileType?: "solo" | "band" | "mc" | "producer" | "dj" | "collective" | "label" | "venue" | "bar" | "zine" | "cultural_space" | "festival" | "media" | "record_store" | "organizer" | "other";
   genre: string;
   bio: string;
   manifesto?: string;
@@ -59,10 +60,10 @@ export type SceneEvent = {
 };
 
 const covers = {
-  green: "/assets/cover-abstract.jpg",
-  coral: "/assets/cover-splatter.jpg",
-  violet: "/assets/live-crowd.jpg",
-  amber: "/assets/vertical-crowd.jpg",
+  green: "/manus-storage/async-images/zECBu6e1TAHTM0U2AqQeOw/image-1.webp",
+  coral: "/manus-storage/async-images/zECBu6e1TAHTM0U2AqQeOw/image-2.webp",
+  violet: "/manus-storage/async-images/zECBu6e1TAHTM0U2AqQeOw/image-3.webp",
+  amber: "/manus-storage/async-images/zECBu6e1TAHTM0U2AqQeOw/image-4.webp",
 };
 
 const audio = {
@@ -73,23 +74,23 @@ const audio = {
 };
 
 export const sceneTracks: SceneTrack[] = [
-  { id: 1, title: "Concreto Não Dorme", artist: "Linha de Frente", artistId: 1, genre: "Hardcore", city: "Campinas", duration: 373, cover: covers.coral, accent: "#ff765f", audioUrl: audio.one, releaseType: "single", creditsNote: "Voz e letra: Nega Jô · Produção: Porão 404 · Arte: Muro Sul" },
-  { id: 2, title: "Demo da Ponte", artist: "Ruído Móvel", artistId: 2, genre: "Punk", city: "Campinas", duration: 426, cover: covers.green, accent: "#c8f36a", audioUrl: audio.two, releaseType: "demo", creditsNote: "Gravado ao vivo no ensaio · Mix: Estúdio Gambiarra" },
-  { id: 3, title: "Marginalia", artist: "Beco 13", artistId: 3, genre: "Rap", city: "Campinas", duration: 344, cover: covers.violet, accent: "#a69aff", audioUrl: audio.three, releaseType: "single", creditsNote: "Beat: DJ Cinza · Mix e master: Lado B" },
-  { id: 4, title: "Sem Grade", artist: "DallagBeats", artistId: 4, genre: "Beatmaker", city: "Campinas", duration: 303, cover: covers.amber, accent: "#f0bd74", audioUrl: audio.four, releaseType: "live", creditsNote: "Instrumental ao vivo · MPC: DallagBeats" },
-  { id: 5, title: "Dois Lados do Muro", artist: "Linha de Frente", artistId: 1, genre: "Post-hardcore", city: "Campinas", duration: 373, cover: covers.coral, accent: "#ff765f", audioUrl: audio.one, releaseType: "split", creditsNote: "Split com Ruído Móvel · Selo: Trinca Discos" },
-  { id: 6, title: "Campinas em Chamas", artist: "Coletivo Subsolo", artistId: 5, genre: "Compilação", city: "Campinas", duration: 426, cover: covers.green, accent: "#c8f36a", audioUrl: audio.two, releaseType: "compilation", creditsNote: "Linha de Frente · Beco 13 · Ruído Móvel · DallagBeats" },
-  { id: 7, title: "Fora do Eixo", artist: "Beco 13", artistId: 3, genre: "Grime", city: "Campinas", duration: 344, cover: covers.violet, accent: "#a69aff", audioUrl: audio.three, releaseType: "single", creditsNote: "Voz: Kadu · Beat: DJ Cinza · Participação: Lua Nova" },
-  { id: 8, title: "Cypher do Terminal", artist: "Lua Nova", artistId: 6, genre: "Hip hop", city: "Campinas", duration: 303, cover: covers.amber, accent: "#f0bd74", audioUrl: audio.four, releaseType: "live", creditsNote: "Registro da Batalha do Terminal · Captação: NINHO Audio" },
+  { id: 1, title: "Concreto Não Dorme", artist: "Linha de Frente", artistId: 1, genre: "Hardcore", city: "Campinas", duration: 373, cover: covers.coral, accent: "#FF6F86", audioUrl: audio.one, releaseType: "single", creditsNote: "Voz e letra: Nega Jô · Produção: Porão 404 · Arte: Muro Sul" },
+  { id: 2, title: "Demo da Ponte", artist: "Ruído Móvel", artistId: 2, genre: "Punk", city: "Campinas", duration: 426, cover: covers.green, accent: "#F2385A", audioUrl: audio.two, releaseType: "demo", creditsNote: "Gravado ao vivo no ensaio · Mix: Estúdio Gambiarra" },
+  { id: 3, title: "Marginalia", artist: "Beco 13", artistId: 3, genre: "Rap", city: "Campinas", duration: 344, cover: covers.violet, accent: "#D2B7C0", audioUrl: audio.three, releaseType: "single", creditsNote: "Beat: DJ Cinza · Mix e master: Lado B" },
+  { id: 4, title: "Sem Grade", artist: "DallagBeats", artistId: 4, genre: "Beatmaker", city: "Campinas", duration: 303, cover: covers.amber, accent: "#FFB3BE", audioUrl: audio.four, releaseType: "live", creditsNote: "Instrumental ao vivo · MPC: DallagBeats" },
+  { id: 5, title: "Dois Lados do Muro", artist: "Linha de Frente", artistId: 1, genre: "Post-hardcore", city: "Campinas", duration: 373, cover: covers.coral, accent: "#FF6F86", audioUrl: audio.one, releaseType: "split", creditsNote: "Split com Ruído Móvel · Selo: Trinca Discos" },
+  { id: 6, title: "Campinas em Chamas", artist: "Coletivo Subsolo", artistId: 5, genre: "Compilação", city: "Campinas", duration: 426, cover: covers.green, accent: "#F2385A", audioUrl: audio.two, releaseType: "compilation", creditsNote: "Linha de Frente · Beco 13 · Ruído Móvel · DallagBeats" },
+  { id: 7, title: "Fora do Eixo", artist: "Beco 13", artistId: 3, genre: "Grime", city: "Campinas", duration: 344, cover: covers.violet, accent: "#D2B7C0", audioUrl: audio.three, releaseType: "single", creditsNote: "Voz: Kadu · Beat: DJ Cinza · Participação: Lua Nova" },
+  { id: 8, title: "Cypher do Terminal", artist: "Lua Nova", artistId: 6, genre: "Hip hop", city: "Campinas", duration: 303, cover: covers.amber, accent: "#FFB3BE", audioUrl: audio.four, releaseType: "live", creditsNote: "Registro da Batalha do Terminal · Captação: NINHO Audio" },
 ];
 
 export const sceneArtists: SceneArtist[] = [
-  { id: 1, name: "Linha de Frente", handle: "@linhadefrente", profileType: "band", genre: "Hardcore / punk", city: "Campinas, SP", bio: "Hardcore de bairro, letras de confronto e refrões para cantar em roda.", manifesto: "A rua é palco, a banda é coletiva e ninguém fica para trás.", image: covers.coral, accent: "#ff765f", followers: "684", instagramUrl: "https://instagram.com", bandcampUrl: "https://bandcamp.com", supportUrl: "https://apoia.se", pixUrl: "linhadefrente@pix.exemplo", merchUrl: "https://example.com/merch" },
-  { id: 2, name: "Ruído Móvel", handle: "@ruidomovel", profileType: "band", genre: "Punk / post-hardcore", city: "Campinas, SP", bio: "Três acordes, amplificador emprestado e uma cidade inteira para atravessar.", manifesto: "DIY, turnê de van e som alto até a última tomada.", image: covers.green, accent: "#c8f36a", followers: "512", instagramUrl: "https://instagram.com", supportUrl: "https://apoia.se" },
-  { id: 3, name: "Beco 13", handle: "@beco13", profileType: "mc", genre: "Rap / grime", city: "Campinas, SP", bio: "Rima de esquina, grave pesado e histórias que não cabem no feed.", manifesto: "Microfone aberto, beat compartilhado e memória de território.", image: covers.violet, accent: "#a69aff", followers: "1,1 mil", instagramUrl: "https://instagram.com", bandcampUrl: "https://bandcamp.com", pixUrl: "beco13@pix.exemplo" },
-  { id: 4, name: "DallagBeats", handle: "@dallagbeats", profileType: "producer", genre: "Beatmaker / DJ", city: "Campinas, SP", bio: "Beats para cypher, pista e qualquer caixa que aguente o grave.", manifesto: "Produzir é abrir espaço para outras vozes chegarem.", image: covers.amber, accent: "#f0bd74", followers: "376", bandcampUrl: "https://bandcamp.com", merchUrl: "https://example.com/merch" },
-  { id: 5, name: "Coletivo Subsolo", handle: "@coletivosubsolo", profileType: "collective", genre: "Coletivo / selo", city: "Campinas, SP", bio: "Selo, palco e rede de apoio para quem faz música independente no interior.", manifesto: "Circular, compartilhar equipamento, dividir o palco e documentar a cena.", image: covers.green, accent: "#c8f36a", followers: "2,3 mil", supportUrl: "https://apoia.se", pixUrl: "subsolo@pix.exemplo" },
-  { id: 6, name: "Lua Nova", handle: "@luanovamc", profileType: "mc", genre: "Hip hop / freestyle", city: "Campinas, SP", bio: "MC e articuladora de batalhas, oficinas e rodas culturais.", manifesto: "Batalha também é cuidado, formação e ocupação do território.", image: covers.amber, accent: "#f0bd74", followers: "847", instagramUrl: "https://instagram.com", supportUrl: "https://apoia.se" },
+  { id: 1, name: "Linha de Frente", handle: "@linhadefrente", profileType: "band", genre: "Hardcore / punk", city: "Campinas, SP", bio: "Hardcore de bairro, letras de confronto e refrões para cantar em roda.", manifesto: "A rua é palco, a banda é coletiva e ninguém fica para trás.", image: covers.coral, accent: "#FF6F86", followers: "684", instagramUrl: "https://instagram.com", bandcampUrl: "https://bandcamp.com", supportUrl: "https://apoia.se", pixUrl: "linhadefrente@pix.exemplo", merchUrl: "https://example.com/merch" },
+  { id: 2, name: "Ruído Móvel", handle: "@ruidomovel", profileType: "band", genre: "Punk / post-hardcore", city: "Campinas, SP", bio: "Três acordes, amplificador emprestado e uma cidade inteira para atravessar.", manifesto: "DIY, turnê de van e som alto até a última tomada.", image: covers.green, accent: "#F2385A", followers: "512", instagramUrl: "https://instagram.com", supportUrl: "https://apoia.se" },
+  { id: 3, name: "Beco 13", handle: "@beco13", profileType: "mc", genre: "Rap / grime", city: "Campinas, SP", bio: "Rima de esquina, grave pesado e histórias que não cabem no feed.", manifesto: "Microfone aberto, beat compartilhado e memória de território.", image: covers.violet, accent: "#D2B7C0", followers: "1,1 mil", instagramUrl: "https://instagram.com", bandcampUrl: "https://bandcamp.com", pixUrl: "beco13@pix.exemplo" },
+  { id: 4, name: "DallagBeats", handle: "@dallagbeats", profileType: "producer", genre: "Beatmaker / DJ", city: "Campinas, SP", bio: "Beats para cypher, pista e qualquer caixa que aguente o grave.", manifesto: "Produzir é abrir espaço para outras vozes chegarem.", image: covers.amber, accent: "#FFB3BE", followers: "376", bandcampUrl: "https://bandcamp.com", merchUrl: "https://example.com/merch" },
+  { id: 5, name: "Coletivo Subsolo", handle: "@coletivosubsolo", profileType: "collective", genre: "Coletivo / selo", city: "Campinas, SP", bio: "Selo, palco e rede de apoio para quem faz música independente no interior.", manifesto: "Circular, compartilhar equipamento, dividir o palco e documentar a cena.", image: covers.green, accent: "#F2385A", followers: "2,3 mil", supportUrl: "https://apoia.se", pixUrl: "subsolo@pix.exemplo" },
+  { id: 6, name: "Lua Nova", handle: "@luanovamc", profileType: "mc", genre: "Hip hop / freestyle", city: "Campinas, SP", bio: "MC e articuladora de batalhas, oficinas e rodas culturais.", manifesto: "Batalha também é cuidado, formação e ocupação do território.", image: covers.amber, accent: "#FFB3BE", followers: "847", instagramUrl: "https://instagram.com", supportUrl: "https://apoia.se" },
 ];
 
 export const sceneEvents: SceneEvent[] = [
@@ -100,7 +101,7 @@ export const sceneEvents: SceneEvent[] = [
   { id: 5, day: "28", month: "NOV", title: "Escuta Coletiva — Campinas em Chamas", place: "Estúdio Gambiarra", city: "Campinas", time: "15:00", description: "Primeira escuta da compilação, conversa sobre produção e sessão de créditos.", color: "coral", interest: 73, artistId: 5, isoDate: "2026-11-28T15:00:00-03:00", eventType: "listening_party", admissionType: "free", accessibility: "Vagas limitadas; confirmar necessidade de acessibilidade.", safeSpace: true, ageRating: "Livre", program: "Escuta · conversa · oficina de capa" },
 ];
 
-export const sceneGenres = ["Tudo", "Punk", "Hardcore", "Post-hardcore", "Rap", "Grime", "Hip hop", "Beatmaker", "Compilação"];
+export const sceneGenres = [...catalogGenres];
 
 export const scenePlaylists = [
   { id: 1, name: "Mapa do Subsolo", owner: "Curadoria local", collaborative: true, tracks: [1, 2, 3, 7], description: "Punk, rap e hardcore de quem faz a cidade circular." },
@@ -109,7 +110,7 @@ export const scenePlaylists = [
 ];
 
 export const sceneActivity = [
-  { id: 1, kind: "release", title: "Beco 13 lançou Fora do Eixo", time: "há 2h", accent: "#a69aff", artistId: 3 },
-  { id: 2, kind: "event", title: "Batalha do Terminal abriu inscrições", time: "ontem", accent: "#f0bd74", artistId: 6 },
-  { id: 3, kind: "collective", title: "Coletivo Subsolo publicou uma nova compilação", time: "há 3 dias", accent: "#c8f36a", artistId: 5 },
+  { id: 1, kind: "release", title: "Beco 13 lançou Fora do Eixo", time: "há 2h", accent: "#D2B7C0", artistId: 3 },
+  { id: 2, kind: "event", title: "Batalha do Terminal abriu inscrições", time: "ontem", accent: "#FFB3BE", artistId: 6 },
+  { id: 3, kind: "collective", title: "Coletivo Subsolo publicou uma nova compilação", time: "há 3 dias", accent: "#F2385A", artistId: 5 },
 ];
