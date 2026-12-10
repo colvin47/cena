@@ -1,7 +1,7 @@
 import type { ArtistDetail, CreatorEvent, CreatorMerchandise, CreatorProfile, CreatorStats, CreatorTrack, DiscoveryResult, EventTicket, MerchandiseItem, SceneEvent, Track } from "./types";
 
 const configuredBaseUrl = process.env.EXPO_PUBLIC_CENA_API_BASE_URL?.trim();
-export const CENA_API_BASE_URL = (configuredBaseUrl || "https://cenaapp-rgtrg8wt.manus.space").replace(/\/+$/, "");
+export const CENA_API_BASE_URL = configuredBaseUrl?.replace(/\/+$/, "") || "";
 const REQUEST_TIMEOUT_MS = 15_000;
 type TrpcEnvelope<T> = { result?: { data?: { json?: T } | T }; error?: { json?: { message?: string }; message?: string } };
 export type CenaUser = { id: number; name?: string | null; email?: string | null; accountType?: "listener" | "artist" | null; city?: string | null; favoriteGenres?: string | null; publicBio?: string | null };
@@ -21,7 +21,7 @@ async function queryTrpc<T>(procedure: string, input: Record<string, unknown>, t
     const encodedInput = encodeURIComponent(JSON.stringify({ json: input }));
     const headers: Record<string, string> = { Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`${CENA_API_BASE_URL}/api/trpc/${procedure}?input=${encodedInput}`, { headers, signal: controller.signal });
+    const response = await fetch(`${requireApiBaseUrl()}/api/trpc/${procedure}?input=${encodedInput}`, { headers, signal: controller.signal });
     const envelope = await response.json() as TrpcEnvelope<T>;
     return unwrap(envelope, response);
   } catch (error) {
@@ -33,7 +33,7 @@ async function queryTrpc<T>(procedure: string, input: Record<string, unknown>, t
 
 async function mutateTrpc<T>(procedure: string, input: Record<string, unknown>, token: string): Promise<T> {
   try {
-    const response = await fetchWithTimeout(`${CENA_API_BASE_URL}/api/trpc/${procedure}`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ json: input }) });
+    const response = await fetchWithTimeout(`${requireApiBaseUrl()}/api/trpc/${procedure}`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ json: input }) });
     const envelope = await response.json() as TrpcEnvelope<T>;
     return unwrap(envelope, response);
   } catch (error) {
@@ -49,8 +49,19 @@ async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit) {
   finally { clearTimeout(timeout); }
 }
 
-export function absoluteMediaUrl(value?: string | null) { if (!value) return undefined; if (/^https?:\/\//i.test(value)) return value; return `${CENA_API_BASE_URL}/${value.replace(/^\/+/, "")}`; }
+function requireApiBaseUrl() {
+  if (!CENA_API_BASE_URL) throw new Error("A origem HTTPS da API do CENA não está configurada.");
+  let parsed: URL;
+  try { parsed = new URL(CENA_API_BASE_URL); } catch { throw new Error("A origem da API do CENA é inválida."); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) throw new Error("A origem da API do CENA deve ser HTTPS e conter somente o domínio.");
+  return parsed.origin;
+}
+
+export function getCENAWebOrigin() { return requireApiBaseUrl(); }
+
+export function absoluteMediaUrl(value?: string | null) { if (!value) return undefined; if (/^https?:\/\//i.test(value)) return value; return `${requireApiBaseUrl()}/${value.replace(/^\/+/, "")}`; }
 export function getDiscovery(input: { city: string; genre?: string; search?: string }) { return queryTrpc<DiscoveryResult>("scene.discovery", { city: input.city, genre: input.genre || "Tudo", search: input.search || "" }).then(result => ({ ...result, tracks: result.tracks.map(track => ({ ...track, _demo: result.source === "seed", handle: track.handle || result.artists.find(artist => artist.id === track.artistId)?.handle })) })); }
+export function getAgenda(input: { city?: string; eventType?: string; from?: string; to?: string }) { return queryTrpc<SceneEvent[]>("scene.agenda", { city: input.city || "", eventType: input.eventType, from: input.from, to: input.to }); }
 export async function getTrackDetail(id: number) { return queryTrpc<Track | null>("scene.trackDetail", { id }); }
 export function recordTrackPlay(trackId: number) { return mutatePublic<{ recorded: boolean }>("scene.recordPlay", { trackId }); }
 export async function getArtistDetail(handle: string) { return queryTrpc<ArtistDetail | null>("scene.artistDetail", { handle }); }
@@ -62,10 +73,22 @@ export type CenaCompliance = { adultVerified: boolean; emailVerified: boolean; e
 export function getCompliance(token: string) { return queryTrpc<CenaCompliance | null>("auth.compliance", {}, token); }
 export function completeCompliance(token: string, dateOfBirth: string) { return mutateTrpc<{ persisted: boolean; adultVerified: boolean }>("auth.completeCompliance", { dateOfBirth }, token); }
 export function updateListenerProfile(token: string, input: { city: string; favoriteGenres?: string; publicBio?: string }) { return mutateTrpc<{ persisted: boolean }>("auth.updateListenerProfile", input, token); }
+export function setAccountType(token: string, accountType: "listener" | "artist") { return mutateTrpc<{ accountType: "listener" | "artist"; persisted: boolean }>("scene.setAccountType", { accountType }, token); }
+export type CenaLibrary = { followedArtistIds: number[]; interestedEventIds: number[]; savedTrackIds: number[]; savedTracks: Track[]; recentTrackIds: number[]; playlists: Array<{ id: number; name: string; collaborative: boolean; trackIds: number[]; trackAttributions?: Array<{ trackId: number; addedBy: number | null; addedByName: string | null }> }> };
+export function getLibrary(token: string) { return queryTrpc<CenaLibrary>("scene.library", {}, token); }
+export function setSavedTrack(token: string, trackId: number, saved: boolean) { return mutateTrpc<{ saved: boolean; persisted: boolean }>("scene.setSavedTrack", { trackId, saved }, token); }
+export function toggleFollowArtist(token: string, artistId: number) { return mutateTrpc<{ followed: boolean }>("scene.followArtist", { artistId }, token); }
+export function toggleEventInterest(token: string, eventId: number) { return mutateTrpc<{ interested: boolean }>("scene.interestEvent", { eventId }, token); }
+export type CenaHistoryItem = Track & { trackId: number; playedAt: string | Date };
+export function getHistory(token: string, limit = 50) { return queryTrpc<CenaHistoryItem[]>("scene.history", { limit }, token); }
+export function clearHistory(token: string) { return mutateTrpc<{ cleared: boolean }>("scene.clearHistory", {}, token); }
+export type CenaNotification = { id: number; kind: "release" | "event" | "moderation" | "system"; title: string; body: string; href?: string | null; readAt?: string | Date | null; createdAt: string | Date };
+export function getNotifications(token: string) { return queryTrpc<CenaNotification[]>("scene.notifications", {}, token); }
+export function markNotificationsRead(token: string) { return mutateTrpc<boolean>("scene.markNotificationsRead", {}, token); }
 
 async function mutatePublic<T>(procedure: string, input: Record<string, unknown>): Promise<T> {
   try {
-    const response = await fetchWithTimeout(`${CENA_API_BASE_URL}/api/trpc/${procedure}`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ json: input }) });
+    const response = await fetchWithTimeout(`${requireApiBaseUrl()}/api/trpc/${procedure}`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ json: input }) });
     const envelope = await response.json() as TrpcEnvelope<T>;
     return unwrap(envelope, response);
   } catch (error) {
@@ -76,7 +99,7 @@ async function mutatePublic<T>(procedure: string, input: Record<string, unknown>
 
 export async function exchangeMobileTicket(ticket: string, state: string) {
   try {
-    const response = await fetchWithTimeout(`${CENA_API_BASE_URL}/api/oauth/mobile/exchange`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ ticket, state }) });
+    const response = await fetchWithTimeout(`${requireApiBaseUrl()}/api/oauth/mobile/exchange`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ ticket, state }) });
     const data = await response.json() as { accessToken?: string; tokenType?: string; expiresIn?: number; user?: CenaUser | null; error?: string };
     if (!response.ok || !data.accessToken) throw new Error(data.error || "Não foi possível concluir o login.");
     return data as { accessToken: string; tokenType: string; expiresIn: number; user: CenaUser | null };
@@ -90,12 +113,14 @@ export function requestUpload(token: string, input: { kind: "audio" | "image"; f
   return mutateTrpc<{ url: string; stableUrl: string }>("scene.requestUpload", input, token);
 }
 
+export function cleanupUpload(token: string, paths: string[]) { return mutateTrpc<{ attempted: number; removed: number }>("scene.cleanupUpload", { paths }, token); }
+
 export async function uploadFile(token: string, input: { uri: string; fileName: string; contentType: string; kind: "audio" | "image"; uploadId: string }) {
   const fileResponse = await fetchWithTimeout(input.uri);
   if (!fileResponse.ok) throw new Error("Não foi possível ler o arquivo selecionado.");
   const body = await fileResponse.blob();
   try {
-    const response = await fetchWithTimeout(`${CENA_API_BASE_URL}/api/upload`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": input.contentType, "x-cena-kind": input.kind, "x-cena-file-name": encodeURIComponent(input.fileName), "x-cena-upload-id": input.uploadId }, body });
+    const response = await fetchWithTimeout(`${requireApiBaseUrl()}/api/upload`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": input.contentType, "x-cena-kind": input.kind, "x-cena-file-name": encodeURIComponent(input.fileName), "x-cena-upload-id": input.uploadId }, body });
     const data = await response.json().catch(() => ({})) as { stableUrl?: string; error?: string };
     if (!response.ok || !data.stableUrl) throw new Error(data.error || "Não foi possível enviar o arquivo.");
     return data.stableUrl;

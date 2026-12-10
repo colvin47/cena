@@ -4,7 +4,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Screen } from "@/components/Screen";
 import { TrackCard } from "@/components/TrackCard";
 import { theme } from "@/components/theme";
-import { absoluteMediaUrl, CENA_API_BASE_URL, getArtistDetail, getArtistMerchandise } from "@/lib/cena-api";
+import { absoluteMediaUrl, getArtistDetail, getArtistMerchandise, getCENAWebOrigin, getLibrary, toggleFollowArtist } from "@/lib/cena-api";
+import { useCenaAuth } from "@/hooks/CenaAuth";
 import { openExternalUrl, safeExternalUrl } from "@/lib/external-links";
 import type { ArtistDetail, MerchandiseItem } from "@/lib/types";
 
@@ -16,6 +17,7 @@ function price(value: string | number) {
 export default function ArtistDetailScreen() {
   const params = useLocalSearchParams<{ handle: string }>();
   const router = useRouter();
+  const { token } = useCenaAuth();
   const handleParam = Array.isArray(params.handle) ? params.handle[0] : params.handle;
   const handle = (handleParam || "").replace(/^@/, "");
   const [detail, setDetail] = useState<ArtistDetail | null>(null);
@@ -25,6 +27,10 @@ export default function ArtistDetailScreen() {
   const [merchLoading, setMerchLoading] = useState(false);
   const [merchError, setMerchError] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [followed, setFollowed] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followError, setFollowError] = useState<string | null>(null);
+  const artist = detail?.artist;
 
   useEffect(() => {
     let active = true;
@@ -51,12 +57,18 @@ export default function ArtistDetailScreen() {
     return () => { active = false; };
   }, [handle]);
 
+  useEffect(() => {
+    if (!token || !artist) { setFollowed(false); return; }
+    let active = true;
+    void getLibrary(token).then(library => { if (active) setFollowed(library.followedArtistIds.includes(artist.id)); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [artist, token]);
+
   const tracks = useMemo(() => detail ? detail.tracks.map(track => ({ ...track, handle: detail.artist.handle })) : [], [detail]);
-  const artist = detail?.artist;
 
   const shareArtist = async () => {
     if (!artist) return;
-    await Share.share({ message: `${artist.name} no CENA\n${CENA_API_BASE_URL}/artistas/${encodeURIComponent(artist.handle.replace(/^@/, ""))}` });
+    await Share.share({ message: `${artist.name} no CENA\n${getCENAWebOrigin()}/artistas/${encodeURIComponent(artist.handle.replace(/^@/, ""))}` });
   };
   const openMerch = async (item: MerchandiseItem) => {
     setLinkError(null);
@@ -65,6 +77,14 @@ export default function ArtistDetailScreen() {
   const openSupport = async (url?: string | null) => {
     setLinkError(null);
     if (!await openExternalUrl(url)) setLinkError("Este destino externo não está disponível ou não usa HTTP(S).");
+  };
+  const toggleFollow = async () => {
+    if (!artist) return;
+    if (!token) { router.push("/account" as never); return; }
+    setFollowLoading(true); setFollowError(null);
+    try { const result = await toggleFollowArtist(token, artist.id); setFollowed(result.followed); }
+    catch (reason) { setFollowError(reason instanceof Error ? reason.message : "Não foi possível atualizar o artista seguido."); }
+    finally { setFollowLoading(false); }
   };
 
   return (
@@ -82,9 +102,11 @@ export default function ArtistDetailScreen() {
           {artist.bio && <Text style={styles.body}>{artist.bio}</Text>}
           {artist.manifesto && <Text style={styles.manifesto}>“{artist.manifesto}”</Text>}
           <View style={styles.profileActions}>
+            <Pressable onPress={toggleFollow} disabled={followLoading} style={styles.followButton}><Text style={styles.followText}>{followLoading ? "Atualizando…" : followed ? "Artista seguido" : "Seguir artista"}</Text></Pressable>
             <Pressable onPress={shareArtist} style={styles.outlineButton}><Text style={styles.outlineText}>Compartilhar artista</Text></Pressable>
             {safeExternalUrl(artist.supportUrl || artist.pixUrl) && <Pressable onPress={() => openSupport(artist.supportUrl || artist.pixUrl)} style={styles.supportButton}><Text style={styles.supportText}>Apoiar fora do CENA</Text></Pressable>}
           </View>
+          {followError && <Text style={styles.linkError}>{followError}</Text>}
           {linkError && <Text style={styles.linkError}>{linkError}</Text>}
         </View>
 
@@ -117,6 +139,8 @@ const styles = StyleSheet.create({
   body: { color: theme.muted, fontSize: 12, lineHeight: 18 },
   manifesto: { color: theme.text, fontSize: 14, fontStyle: "italic", lineHeight: 21, marginTop: 2 },
   profileActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  followButton: { backgroundColor: theme.primary, borderRadius: 12, minHeight: 40, justifyContent: "center", paddingHorizontal: 12 },
+  followText: { color: theme.background, fontSize: 10, fontWeight: "900" },
   outlineButton: { borderWidth: 1, borderColor: theme.line, borderRadius: 12, minHeight: 40, justifyContent: "center", paddingHorizontal: 12 },
   outlineText: { color: theme.text, fontSize: 10, fontWeight: "800" },
   supportButton: { backgroundColor: theme.primary, borderRadius: 12, minHeight: 40, justifyContent: "center", paddingHorizontal: 12 },

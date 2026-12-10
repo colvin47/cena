@@ -2,7 +2,7 @@ import * as Linking from "expo-linking";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { CENA_API_BASE_URL, exchangeMobileTicket, getCurrentUser, type CenaUser } from "@/lib/cena-api";
+import { exchangeMobileTicket, getCENAWebOrigin, getCurrentUser, type CenaUser } from "@/lib/cena-api";
 
 WebBrowser.maybeCompleteAuthSession();
 const TOKEN_KEY = "cena.mobile.session";
@@ -31,7 +31,7 @@ export function CenaAuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async () => {
     const state = makeState();
-    const startUrl = `${CENA_API_BASE_URL}/api/oauth/mobile/start?state=${encodeURIComponent(state)}&redirectUri=${encodeURIComponent(CALLBACK_URI)}`;
+    const startUrl = `${getCENAWebOrigin()}/api/oauth/mobile/start?state=${encodeURIComponent(state)}&redirectUri=${encodeURIComponent(CALLBACK_URI)}`;
     const result = await WebBrowser.openAuthSessionAsync(startUrl, CALLBACK_URI);
     if (result.type !== "success" || !result.url) throw new Error("O login foi cancelado ou não retornou ao CENA.");
     const parsed = Linking.parse(result.url);

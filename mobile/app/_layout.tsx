@@ -48,7 +48,6 @@ export default function RootLayout() {
                   <Stack.Screen name="track/[id]" />
                   <Stack.Screen name="player" options={{ presentation: "modal" }} />
                   <Stack.Screen name="account" />
-                <Stack.Screen name="modal" options={{ presentation: "modal" }} />
                 </Stack>
                 <SecondaryNavigation />
                 <MiniPlayer />

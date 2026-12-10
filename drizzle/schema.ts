@@ -206,6 +206,33 @@ export const mobileOAuthTickets = mysqlTable(
   table => ({ stateIdx: index("idx_mobile_oauth_state").on(table.stateId), ticketIdx: index("idx_mobile_oauth_ticket").on(table.ticketHash) }),
 );
 
+export const localAuthCredentials = mysqlTable(
+  "localAuthCredentials",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+    email: varchar("email", { length: 320 }).notNull().unique(),
+    passwordHash: text("passwordHash").notNull(),
+    emailVerifiedAt: timestamp("emailVerifiedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+);
+
+export const localAuthTokens = mysqlTable(
+  "localAuthTokens",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+    kind: mysqlEnum("kind", ["email_verification", "password_reset", "session"]).notNull(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    usedAt: timestamp("usedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => ({ userKindIdx: index("idx_local_auth_tokens_user_kind").on(table.userId, table.kind), expiryIdx: index("idx_local_auth_tokens_expiry").on(table.expiresAt) }),
+);
+
 export const playlists = mysqlTable(
   "playlists",
   {
@@ -308,6 +335,10 @@ export const moderationReports = mysqlTable(
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+export type LocalAuthCredential = typeof localAuthCredentials.$inferSelect;
+export type InsertLocalAuthCredential = typeof localAuthCredentials.$inferInsert;
+export type LocalAuthToken = typeof localAuthTokens.$inferSelect;
+export type InsertLocalAuthToken = typeof localAuthTokens.$inferInsert;
 export type Artist = typeof artists.$inferSelect;
 export type InsertArtist = typeof artists.$inferInsert;
 export type Collective = typeof collectives.$inferSelect;

@@ -64,6 +64,13 @@
       "when": 1795445606416,
       "tag": "0018_confused_christian_walker",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1795445606417,
+      "tag": "0019_local_auth_credentials",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Screen } from "@/components/Screen";
 import { theme } from "@/components/theme";
-import { getEventDetail, getEventTickets } from "@/lib/cena-api";
+import { getEventDetail, getEventTickets, getLibrary, toggleEventInterest } from "@/lib/cena-api";
+import { useCenaAuth } from "@/hooks/CenaAuth";
 import { openExternalUrl, safeExternalUrl } from "@/lib/external-links";
 import type { EventTicket, SceneEvent } from "@/lib/types";
 
@@ -23,6 +24,7 @@ function dateLabel(event: SceneEvent) {
 export default function EventDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { token } = useCenaAuth();
   const idText = Array.isArray(params.id) ? params.id[0] : params.id;
   const eventId = Number(idText);
   const [event, setEvent] = useState<SceneEvent | null>(null);
@@ -32,6 +34,9 @@ export default function EventDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [interested, setInterested] = useState(false);
+  const [interestLoading, setInterestLoading] = useState(false);
+  const [interestError, setInterestError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -58,11 +63,26 @@ export default function EventDetailScreen() {
     return () => { active = false; };
   }, [eventId]);
 
+  useEffect(() => {
+    if (!token || !event) { setInterested(false); return; }
+    let active = true;
+    void getLibrary(token).then(library => { if (active) setInterested(library.interestedEventIds.includes(event.id)); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [event, token]);
+
   const openTicketSite = async () => {
     setLinkError(null);
     if (!await openExternalUrl(event?.ticketUrl)) setLinkError("O destino externo não está disponível ou não usa HTTP(S).");
   };
   const ticketUrl = safeExternalUrl(event?.ticketUrl);
+  const toggleInterest = async () => {
+    if (!event) return;
+    if (!token) { router.push("/account" as never); return; }
+    setInterestLoading(true); setInterestError(null);
+    try { const result = await toggleEventInterest(token, event.id); setInterested(result.interested); }
+    catch (reason) { setInterestError(reason instanceof Error ? reason.message : "Não foi possível atualizar seu interesse."); }
+    finally { setInterestLoading(false); }
+  };
 
   return (
     <Screen>
@@ -77,6 +97,8 @@ export default function EventDetailScreen() {
           <Text style={styles.date}>{dateLabel(event)}</Text>
           <Text style={styles.body}>{event.place || "Local a confirmar"} · {event.city || "Cidade a confirmar"}</Text>
           <Text style={styles.interest}>{event.interest ?? 0} pessoas interessadas · nenhum dado individual é exibido</Text>
+          <Pressable onPress={toggleInterest} disabled={interestLoading} style={styles.interestButton}><Text style={styles.interestButtonText}>{interestLoading ? "Atualizando…" : interested ? "Remover interesse" : "Tenho interesse"}</Text></Pressable>
+          {interestError && <Text style={styles.linkError}>{interestError}</Text>}
           {event.artist && <Pressable disabled={!event.handle} onPress={() => event.handle && router.push(`/artist/${encodeURIComponent(event.handle.replace(/^@/, ""))}` as never)}><Text style={styles.artist}>Por {event.artist}</Text></Pressable>}
         </View>
         {event.canceledAt && <View style={styles.cancelled}><Text style={styles.cancelledTitle}>Evento cancelado</Text><Text style={styles.body}>{event.cancelReason || "Consulte a organização para mais informações."}</Text></View>}
@@ -119,6 +141,8 @@ const styles = StyleSheet.create({
   date: { color: theme.soft, fontSize: 12, fontWeight: "800", textTransform: "capitalize" },
   artist: { color: theme.primary, fontSize: 12, fontWeight: "800" },
   interest: { color: theme.rose, fontSize: 10, fontWeight: "800" },
+  interestButton: { alignSelf: "flex-start", minHeight: 40, borderRadius: 12, backgroundColor: theme.primary, justifyContent: "center", paddingHorizontal: 12 },
+  interestButtonText: { color: theme.background, fontSize: 10, fontWeight: "900" },
   body: { color: theme.muted, fontSize: 12, lineHeight: 18 },
   loading: { flexDirection: "row", gap: 10, alignItems: "center", paddingVertical: 14 },
   error: { padding: 15, borderRadius: 15, backgroundColor: theme.surface, gap: 7 },

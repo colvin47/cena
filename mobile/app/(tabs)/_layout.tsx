@@ -16,7 +16,6 @@ export default function TabLayout() {
       <Tabs.Screen name="library" options={{ title: "Salvos" }} />
       <Tabs.Screen name="privacy" options={{ title: "Privacidade" }} />
       <Tabs.Screen name="account" options={{ title: "Conta", href: "/account" }} />
-      <Tabs.Screen name="two" options={{ href: null }} />
     </Tabs>
   );
 }

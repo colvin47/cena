@@ -6,7 +6,7 @@ type CityContextValue = { city: string; setCity: (value: string) => void; ready:
 const CityContext = createContext<CityContextValue | null>(null);
 
 export function LocalCityProvider({ children }: { children: ReactNode }) {
-  const [city, setCityState] = useState("Campinas, SP");
+  const [city, setCityState] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -22,8 +22,8 @@ export function LocalCityProvider({ children }: { children: ReactNode }) {
 
   const setCity = useCallback((value: string) => {
     const normalized = value.trim();
-    setCityState(normalized || "Campinas, SP");
-    void AsyncStorage.setItem(CITY_KEY, normalized || "Campinas, SP").catch(() => undefined);
+    setCityState(normalized);
+    void AsyncStorage.setItem(CITY_KEY, normalized).catch(() => undefined);
   }, []);
   const value = useMemo(() => ({ city, setCity, ready }), [city, ready, setCity]);
   return <CityContext.Provider value={value}>{children}</CityContext.Provider>;

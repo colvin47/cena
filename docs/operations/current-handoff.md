@@ -6,9 +6,11 @@ O site é a camada pública de apoio, catálogo, agenda, divulgação e Centro d
 
 ## Estado validado
 
-- Site: `pnpm check`, testes Vitest e `pnpm build` aprovados na última integração.
-- Android: `mobile/pnpm check` e `npx expo export --platform android` aprovados.
-- Migração `drizzle/0018_confused_christian_walker.sql` preparada, mas não aplicada ao banco compartilhado.
+- Site: `pnpm check`, testes Vitest e `pnpm build` aprovados na última integração; o build ainda emite apenas os avisos conhecidos de `config.js` sem `type="module"` e bundle principal acima de 500 kB.
+- Android: `pnpm --dir mobile check` e `pnpm --dir mobile exec expo export --platform android` aprovados; perfil público permite seguir artista e detalhe de evento permite marcar interesse para contas autenticadas.
+- Biblioteca Android: fila persistente de salvar/remover com retry após falha de rede e reconciliação contra `scene.library` implementada sem migration.
+- Núcleo de login local preparado com Argon2id, tokens opacos e testes unitários; as rotas de cadastro, confirmação e recuperação ainda não foram ativadas.
+- Migrações `drizzle/0018_confused_christian_walker.sql` e `drizzle/0019_local_auth_credentials.sql` preparadas, mas não aplicadas ao banco compartilhado.
 - Build EAS e QA físico ainda são pendências para declarar o Android concluído.
 
 ## Regras de produto
@@ -17,6 +19,8 @@ O CENA é exclusivo para maiores de 18 anos. A data de nascimento é usada para 
 
 Métricas de ouvintes e público são agregadas. O produto não deve expor nomes, e-mails ou identificadores individuais de ouvintes.
 
+As decisões aprovadas para o produto estão em `docs/operations/product-decisions.md`. O lançamento será feito primeiro em beta fechado para convidados e depois em beta público controlado. As notificações serão internas ao site e ao aplicativo, sem push ou e-mail nesta fase. A pessoa poderá apagar o histórico e pausar seu uso em recomendações por meio de uma opção explícita.
+
 ## Próximo passo recomendado
 
-Antes de novas funcionalidades, corrigir o erro conhecido de `scene.discovery` no deployment público, unificar a origem da API usada pelo Android e concluir a build EAS com teste físico. Não aplicar migrações sem autorização específica.
+Antes de novas funcionalidades, concluir retry/offline e reconciliação da biblioteca, persistir a hidratação visual de follows/interesses e validar OAuth/deep link em aparelho físico. Em seguida, implementar as decisões aprovadas de histórico, recomendação explicável, perfis múltiplos, discografia e beta fechado. A ausência de faixas, artistas ou eventos publicados é um estado vazio esperado. Não aplicar migrações sem autorização específica.

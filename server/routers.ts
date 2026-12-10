@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { artists, events, follows, notifications, tracks } from "../drizzle/schema";
-import { addTrackToPlaylist, cancelArtistEvent, completeUserCompliance, createArtistMerchandise, createArtistProfile, createCustomNotification, createModerationReport, createPlaylist, deleteArtistEvent, deleteArtistMerchandise, deleteArtistProfile, findArtists, findTracks, getArtistByOwnerId, getArtistDetailByHandle, getArtistStats, getDb, getEventDetail, getTrackDetail, getUserCompliance, getUserLibrary, isAdultDate, listArtistEvents, listArtistMerchandise, listArtistTracks, listArtistReleases, listEventTicketLots, listEvents, listModerationQueue, listNotifications, listOwnedMerchandise, markNotificationsRead, recordTrackPlay, resolveModerationReport, setAccountType, takedownTrack, updateArtistTrack, toggleEventInterest, toggleFollow, toggleSavedTrack, updateArtistEvent, updateArtistMerchandise, updateArtistProfile, updateListenerProfile } from "./db";
+import { addTrackToPlaylist, cancelArtistEvent, clearUserHistory, completeUserCompliance, createArtistMerchandise, createArtistProfile, createCustomNotification, createModerationReport, createPlaylist, deleteArtistEvent, deleteArtistMerchandise, deleteArtistProfile, findArtists, findTracks, getArtistByOwnerId, getArtistDetailByHandle, getArtistStats, getDb, getEventDetail, getTrackDetail, getUserCompliance, getUserHistory, getUserLibrary, isAdultDate, listArtistEvents, listArtistMerchandise, listArtistTracks, listArtistReleases, listEventTicketLots, listEvents, listModerationQueue, listNotifications, listOwnedMerchandise, markNotificationsRead, recordTrackPlay, resolveModerationReport, setAccountType, setSavedTrack, takedownTrack, updateArtistTrack, toggleEventInterest, toggleFollow, toggleSavedTrack, updateArtistEvent, updateArtistMerchandise, updateArtistProfile, updateListenerProfile } from "./db";
 import { storageDelete, storagePresignPut } from "./storage";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -11,7 +11,7 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { invokeLLM } from "./_core/llm";
 
 const discoveryInput = z.object({
-  city: z.string().trim().min(1).max(120).default("Campinas"),
+  city: z.string().trim().max(120).default(""),
   genre: z.string().trim().max(80).default("Tudo"),
   search: z.string().trim().max(120).default(""),
   page: z.number().int().min(0).max(1000).default(0),
@@ -45,6 +45,7 @@ function filterSeed(input: z.infer<typeof discoveryInput>) {
 }
 
 function demoOrEmpty(input: z.infer<typeof discoveryInput>) {
+  if (process.env.NODE_ENV === "production") return { tracks: [], artists: [], events: [], source: "empty" as const };
   const isDemoCity = input.city.trim().toLowerCase() === "campinas" || input.city.trim().toLowerCase() === "campinas, sp";
   if (isDemoCity) return filterSeed(input);
   return { tracks: [], artists: [], events: [], source: "empty" as const };
@@ -115,6 +116,7 @@ export const appRouter = router({
         activity: sceneActivity,
       };
     }),
+    agenda: publicProcedure.input(z.object({ city: z.string().trim().max(120).default(""), eventType: z.enum(["show", "battle", "cypher", "cultural_round", "diy_festival", "occupation", "zine_fair", "workshop", "listening_party", "release"]).optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() })).query(({ input }) => listEvents(input.city, { eventType: input.eventType, from: input.from ? new Date(input.from) : undefined, to: input.to ? new Date(input.to) : undefined })),
 
     setAccountType: protectedProcedure.input(z.object({ accountType: z.enum(["listener", "artist"]) })).mutation(async ({ ctx, input }) => {
       const updated = await setAccountType(ctx.user.id, input.accountType);
@@ -123,6 +125,8 @@ export const appRouter = router({
     updateListenerProfile: protectedProcedure.input(z.object({ city: z.string().trim().min(2).max(120), favoriteGenres: z.string().trim().max(255).optional(), publicBio: z.string().trim().max(500).optional() })).mutation(async ({ ctx, input }) => ({ persisted: await updateListenerProfile(ctx.user.id, input) })),
 
     library: protectedProcedure.query(({ ctx }) => getUserLibrary(ctx.user.id)),
+    history: protectedProcedure.input(z.object({ limit: z.number().int().min(1).max(100).default(50) })).query(({ ctx, input }) => getUserHistory(ctx.user.id, input.limit)),
+    clearHistory: protectedProcedure.mutation(({ ctx }) => clearUserHistory(ctx.user.id).then(cleared => ({ cleared }))),
     notifications: protectedProcedure.query(({ ctx }) => listNotifications(ctx.user.id)),
     markNotificationsRead: protectedProcedure.mutation(({ ctx }) => markNotificationsRead(ctx.user.id)),
     createCustomNotification: protectedProcedure.input(z.object({ title: z.string().trim().min(3).max(220), body: z.string().trim().min(3).max(1000), href: z.string().trim().max(255).optional() })).mutation(async ({ ctx, input }) => {
@@ -212,6 +216,11 @@ export const appRouter = router({
     saveTrack: protectedProcedure.input(z.object({ trackId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       const result = await toggleSavedTrack(ctx.user.id, input.trackId);
       if (result.missing || result.unavailable) throw new TRPCError({ code: "NOT_FOUND", message: "Essa faixa não está disponível para salvar." });
+      return result;
+    }),
+    setSavedTrack: protectedProcedure.input(z.object({ trackId: z.number().int().positive(), saved: z.boolean() })).mutation(async ({ ctx, input }) => {
+      const result = await setSavedTrack(ctx.user.id, input.trackId, input.saved);
+      if (result.unavailable) throw new TRPCError({ code: "NOT_FOUND", message: "Essa faixa não está disponível para sincronização." });
       return result;
     }),
     takedownTrack: protectedProcedure.input(z.object({ trackId: z.number().int().positive(), reason: z.string().trim().max(500).optional() })).mutation(async ({ ctx, input }) => {

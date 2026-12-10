@@ -238,7 +238,7 @@ export async function getTrackDetail(trackId: number) {
 export async function getEventDetail(eventId: number) {
   const db = await getDb();
   if (!db) return null;
-  const result = await db.select({ id: events.id, title: events.name, place: events.venue, city: events.city, eventDate: events.eventDate, description: events.description, ticketUrl: events.ticketUrl, artistId: events.artistId, artist: artists.name, handle: artists.handle, interest: count(eventInterests.eventId) }).from(events).innerJoin(artists, eq(events.artistId, artists.id)).leftJoin(eventInterests, eq(eventInterests.eventId, events.id)).where(and(eq(events.id, eventId), isNull(events.hiddenAt), isNull(events.canceledAt), isNull(artists.hiddenAt), isNull(artists.deletedAt))).groupBy(events.id, artists.name).limit(1);
+  const result = await db.select({ id: events.id, title: events.name, place: events.venue, city: events.city, eventDate: events.eventDate, description: events.description, eventType: events.eventType, admissionType: events.admissionType, accessibility: events.accessibility, safeSpace: events.safeSpace, ageRating: events.ageRating, program: events.program, canceledAt: events.canceledAt, cancelReason: events.cancelReason, ticketUrl: events.ticketUrl, artistId: events.artistId, artist: artists.name, handle: artists.handle, interest: count(eventInterests.eventId) }).from(events).innerJoin(artists, eq(events.artistId, artists.id)).leftJoin(eventInterests, eq(eventInterests.eventId, events.id)).where(and(eq(events.id, eventId), isNull(events.hiddenAt), isNull(artists.hiddenAt), isNull(artists.deletedAt))).groupBy(events.id, artists.name, artists.handle).limit(1);
   return result[0] ?? null;
 }
 
@@ -347,11 +347,14 @@ export async function takedownTrack(ownerId: number, trackId: number, reason?: s
   return Number(result[0]?.affectedRows ?? 0) > 0;
 }
 
-export async function listEvents(city?: string) {
+export async function listEvents(city?: string, filters: { eventType?: "show" | "battle" | "cypher" | "cultural_round" | "diy_festival" | "occupation" | "zine_fair" | "workshop" | "listening_party" | "release"; from?: Date; to?: Date } = {}) {
   const db = await getDb();
   if (!db) return [];
   const conditions = [gte(events.eventDate, new Date()), isNull(events.canceledAt), isNull(events.hiddenAt), isNull(artists.hiddenAt), isNull(artists.deletedAt)];
   if (city) conditions.push(eq(events.city, city));
+  if (filters.eventType) conditions.push(eq(events.eventType, filters.eventType));
+  if (filters.from) conditions.push(gte(events.eventDate, filters.from));
+  if (filters.to) conditions.push(lte(events.eventDate, filters.to));
   return db.select({
     id: events.id,
     title: events.name,
@@ -547,6 +550,17 @@ export async function toggleSavedTrack(userId: number, trackId: number) {
   return { saved: true, persisted: true };
 }
 
+export async function setSavedTrack(userId: number, trackId: number, saved: boolean) {
+  const db = await getDb();
+  if (!db) return { saved: false, persisted: false };
+  const track = await db.select({ id: tracks.id, visibility: tracks.visibility, moderationStatus: tracks.moderationStatus, releaseDate: tracks.releaseDate, artistDeletedAt: artists.deletedAt }).from(tracks).innerJoin(artists, eq(tracks.artistId, artists.id)).where(eq(tracks.id, trackId)).limit(1);
+  if (!track[0] || !isPublicTrackState(track[0])) return { saved: false, persisted: true, unavailable: true };
+  const existing = await db.select({ trackId: savedTracks.trackId }).from(savedTracks).where(and(eq(savedTracks.userId, userId), eq(savedTracks.trackId, trackId))).limit(1);
+  if (saved && !existing.length) await db.insert(savedTracks).values({ userId, trackId });
+  if (!saved && existing.length) await db.delete(savedTracks).where(and(eq(savedTracks.userId, userId), eq(savedTracks.trackId, trackId)));
+  return { saved, persisted: true };
+}
+
 export async function createPlaylist(userId: number, name: string, collaborative: boolean) {
   const db = await getDb();
   if (!db) return null;
@@ -574,24 +588,45 @@ export async function addTrackToPlaylist(userId: number, playlistId: number, tra
 export async function getUserLibrary(userId: number) {
   const db = await getDb();
   if (!db) return null;
-  const [followRows, interestRows, playlistRows, savedRows, recentRows] = await Promise.all([
+  const [followRows, interestRows, playlistRows, savedRows, recentRows, savedTrackRows] = await Promise.all([
     db.select({ artistId: follows.artistId }).from(follows).where(eq(follows.followerId, userId)),
     db.select({ eventId: eventInterests.eventId }).from(eventInterests).where(eq(eventInterests.userId, userId)),
     db.select({ id: playlists.id, name: playlists.name, collaborative: playlists.collaborative }).from(playlists).where(eq(playlists.ownerId, userId)).orderBy(desc(playlists.updatedAt)),
     db.select({ trackId: savedTracks.trackId }).from(savedTracks).where(eq(savedTracks.userId, userId)),
     db.select({ trackId: trackPlays.trackId }).from(trackPlays).where(eq(trackPlays.userId, userId)).orderBy(desc(trackPlays.playedAt)).limit(20),
+    db.select({ id: tracks.id, title: tracks.title, artist: artists.name, artistId: tracks.artistId, genre: tracks.genre, city: tracks.city, duration: tracks.durationSeconds, cover: tracks.coverUrl, audioUrl: tracks.audioUrl, releaseType: tracks.releaseType }).from(savedTracks).innerJoin(tracks, eq(savedTracks.trackId, tracks.id)).innerJoin(artists, eq(tracks.artistId, artists.id)).where(eq(savedTracks.userId, userId)).orderBy(desc(savedTracks.createdAt)),
   ]);
   const playlistsWithTracks = await Promise.all(playlistRows.map(async playlist => {
-    const rows = await db.select({ trackId: playlistTracks.trackId }).from(playlistTracks).where(eq(playlistTracks.playlistId, playlist.id)).orderBy(asc(playlistTracks.position));
-    return { ...playlist, trackIds: rows.map(row => row.trackId) };
+    const rows = await db.select({ trackId: playlistTracks.trackId, addedBy: playlistTracks.addedBy, addedByName: users.name }).from(playlistTracks).leftJoin(users, eq(playlistTracks.addedBy, users.id)).where(eq(playlistTracks.playlistId, playlist.id)).orderBy(asc(playlistTracks.position));
+    return { ...playlist, trackIds: rows.map(row => row.trackId), trackAttributions: rows.map(row => ({ trackId: row.trackId, addedBy: row.addedBy, addedByName: row.addedByName })) };
   }));
   return {
     followedArtistIds: followRows.map(row => row.artistId),
     interestedEventIds: interestRows.map(row => row.eventId),
     savedTrackIds: savedRows.map(row => row.trackId),
+    savedTracks: savedTrackRows,
     recentTrackIds: Array.from(new Set(recentRows.map(row => row.trackId))),
     playlists: playlistsWithTracks,
   };
+}
+
+export async function getUserHistory(userId: number, limit = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select({ trackId: trackPlays.trackId, playedAt: trackPlays.playedAt, title: tracks.title, artist: artists.name, artistId: tracks.artistId, genre: tracks.genre, city: tracks.city, duration: tracks.durationSeconds, cover: tracks.coverUrl, audioUrl: tracks.audioUrl }).from(trackPlays).innerJoin(tracks, eq(trackPlays.trackId, tracks.id)).innerJoin(artists, eq(tracks.artistId, artists.id)).where(eq(trackPlays.userId, userId)).orderBy(desc(trackPlays.playedAt)).limit(Math.min(Math.max(limit, 1), 100));
+  const seen = new Set<number>();
+  return rows.filter(row => {
+    if (seen.has(row.trackId)) return false;
+    seen.add(row.trackId);
+    return true;
+  });
+}
+
+export async function clearUserHistory(userId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  await db.delete(trackPlays).where(eq(trackPlays.userId, userId));
+  return true;
 }
 
 export type ModerationTargetType = "track" | "artist" | "event" | "collective";
