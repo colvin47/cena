@@ -24,3 +24,11 @@ As decisões aprovadas para o produto estão em `docs/operations/product-decisio
 ## Próximo passo recomendado
 
 Antes de novas funcionalidades, concluir retry/offline e reconciliação da biblioteca, persistir a hidratação visual de follows/interesses e validar OAuth/deep link em aparelho físico. Em seguida, implementar as decisões aprovadas de histórico, recomendação explicável, perfis múltiplos, discografia e beta fechado. A ausência de faixas, artistas ou eventos publicados é um estado vazio esperado. Não aplicar migrações sem autorização específica.
+
+## Conformidade do beta
+
+A Fase 0 foi formalizada em `docs/compliance/`. O escopo do beta fechado, a matriz de responsabilidades, os gates de entrada e o procedimento de release/rollback estão versionados. Os nomes dos responsáveis, ambientes de produção, backup, canal de suporte e evidências de QA ainda precisam ser preenchidos na operação autorizada.
+
+O projeto agora possui `pnpm security:audit`, que verifica arquivos versionáveis em busca de chaves privadas, chaves AWS, atribuições de segredos, URLs MySQL com credenciais e arquivos `.env` indevidos. O comando não substitui revisão do provedor nem rotação de credenciais.
+
+Nenhuma migration foi aplicada nesta etapa. Não houve alteração de produção nem publicação do site.

@@ -8,6 +8,8 @@ O MVP já cobre boa parte da experiência pública: OAuth Manus, escolha de pape
 
 O que ainda não está entregue como produto completo é principalmente o login próprio com senha, a confirmação de e-mail, a recuperação de conta, a sincronização completa entre site e Android, o histórico avançado com limiar de escuta, notificações configuráveis, múltiplos administradores por perfil, créditos detalhados, rotas de circulação, playlists colaborativas com autoria e a validação física do APK/EAS.
 
+**Atualização de conformidade:** a Fase 0 do beta fechado foi formalizada em `docs/compliance/`, com escopo, matriz de responsabilidades, gates de entrada e procedimento de release/rollback. Foi adicionado o comando `pnpm security:audit` para verificar arquivos versionáveis em busca de segredos e credenciais expostas.
+
 ## 1. Identidade do produto
 
 **Feito:** existe uma conta autenticada única com escolha de papel de ouvinte ou artista. A data de nascimento é tratada como dado privado, a maioridade é validada no servidor e a interface bloqueia a experiência até a conformidade 18+. OAuth continua funcionando.
