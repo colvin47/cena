@@ -42,3 +42,12 @@ Não foi gerado APK/AAB. O pacote Mobile não aplica migrations nem grava dados 
 - [x] Export Android/Metro e validação TypeScript concluídos; teste em aparelho físico ainda requer um Android conectado ou APK/AAB instalado.
 - [x] Rotas públicas verificadas no Preview: `/`, `/buscar`, `/agenda`, `/biblioteca`, `/perfil`, `/privacidade` e `/termos` retornaram HTTP 200; `/api/health`, `/api/ready` e `/manus-routes.json` também retornaram 200.
 - [x] Versão visual melhorada disponível no Preview oficial do CENA e validada após o build.
+
+
+## Atualização — cadastro de banda (13/12/2026)
+
+- [x] Cadastro web e ficha mobile exigem nome da banda, integrantes, e-mail de contato, cidade/UF, autorização de divulgação/distribuição e declaração de autoria.
+- [x] @, estilo, bio/público, Instagram/redes, link de apoio, Bandcamp e merch são opcionais; PIX e Apoia.se não bloqueiam o cadastro.
+- [x] Migration 0022 aplicada no banco configurado; `pnpm db:check` sem SQL fora do journal.
+- [x] `pnpm check`, `pnpm build`, `pnpm test` e export Android validados nesta revisão.
+- [ ] Validar o novo fluxo em aparelho Android com a API pública e compartilhar o APK atualizado.

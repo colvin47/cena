@@ -10,7 +10,7 @@ type ProfileType = "solo" | "band" | "mc" | "producer" | "dj" | "collective" | "
 type SourceType = "upload" | "spotify" | "youtube" | "bandcamp" | "soundcloud";
 type ReleaseType = "single" | "ep" | "album" | "demo" | "live" | "split" | "compilation";
 type EventType = "show" | "battle" | "cypher" | "cultural_round" | "diy_festival" | "occupation" | "zine_fair" | "workshop" | "listening_party" | "release";
-type ArtistProfile = { id?: number; name?: string; handle?: string; city?: string; profileType?: ProfileType; genre?: string; bio?: string; manifesto?: string; avatarUrl?: string | null; coverUrl?: string | null; instagramUrl?: string | null; bandcampUrl?: string | null; supportUrl?: string | null; pixUrl?: string | null; merchUrl?: string | null };
+type ArtistProfile = { id?: number; name?: string; handle?: string; city?: string; contactEmail?: string; members?: string; distributionConsentAccepted?: boolean; authorshipDeclared?: boolean; distributionConsentAt?: string | null; authorshipDeclarationAt?: string | null; profileType?: ProfileType; genre?: string; bio?: string; manifesto?: string; avatarUrl?: string | null; coverUrl?: string | null; instagramUrl?: string | null; bandcampUrl?: string | null; supportUrl?: string | null; pixUrl?: string | null; merchUrl?: string | null };
 type Readiness = { complete: boolean; missing: string[] };
 type Catalog = {
   tracks: Array<{ id: number; title: string; album?: string | null; genre?: string | null; description?: string | null; creditsNote?: string | null; credits?: Array<{ name: string; role: string }>; releaseType?: ReleaseType; visibility?: string; moderationStatus?: string; removedAt?: string | null; playable?: boolean }>;
@@ -37,7 +37,7 @@ function localDateTimeValue(value?: string | Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function Field({ label, value, onChangeText, placeholder, multiline, keyboardType = "default", autoCapitalize = "sentences" }: { label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; keyboardType?: "default" | "url"; autoCapitalize?: "none" | "sentences" }) {
+function Field({ label, value, onChangeText, placeholder, multiline, keyboardType = "default", autoCapitalize = "sentences" }: { label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; keyboardType?: "default" | "url" | "email-address"; autoCapitalize?: "none" | "sentences" }) {
   return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={theme.muted} multiline={multiline} keyboardType={keyboardType} autoCapitalize={autoCapitalize} autoCorrect={false} style={[styles.input, multiline && styles.multiline]} /></View>;
 }
 
@@ -118,12 +118,11 @@ export default function StudioScreen() {
   const profileMissingLocal = useMemo(() => {
     const missing: string[] = [];
     if (!profile.name?.trim() || profile.name.trim().length < 2) missing.push("nome artístico");
-    if (!profile.handle?.replace(/^@/, "").trim().match(/^[A-Za-z0-9_]{2,80}$/)) missing.push("@ do projeto");
-    if (!profile.profileType) missing.push("tipo de projeto");
+    if (!profile.contactEmail?.trim() || !/^\S+@\S+\.\S+$/.test(profile.contactEmail.trim())) missing.push("e-mail de contato");
+    if (!profile.members?.trim()) missing.push("integrantes");
     if (!profile.city?.trim() || !profile.city.includes(",")) missing.push("município válido com UF");
-    if (!profile.genre?.trim() || profile.genre.trim().length < 2) missing.push("estilo musical");
-    if (!profile.bio?.trim() || profile.bio.trim().length < 10) missing.push("bio (mínimo 10 caracteres)");
-    if (!profile.manifesto?.trim() || profile.manifesto.trim().length < 5) missing.push("público e proposta (mínimo 5 caracteres)");
+    if (!profile.distributionConsentAccepted && !profile.distributionConsentAt) missing.push("autorização de divulgação e distribuição");
+    if (!profile.authorshipDeclared && !profile.authorshipDeclarationAt) missing.push("declaração de autoria");
     return missing;
   }, [profile]);
 
@@ -155,8 +154,12 @@ export default function StudioScreen() {
       if (user?.accountType !== "artist") await mutateTrpc("scene.setAccountType", { accountType: "artist" }, true);
       const input = {
         name: profile.name?.trim() || "",
-        handle: profile.handle?.trim().replace(/^@/, "") || "",
+        handle: profile.handle?.trim().replace(/^@/, "") || profile.name?.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 70) || "projeto",
         city: profile.city?.trim() || "",
+        contactEmail: profile.contactEmail?.trim() || "",
+        members: profile.members?.trim() || "",
+        distributionConsentAccepted: true as const,
+        authorshipDeclared: true as const,
         profileType: profile.profileType || "band",
         genre: profile.genre?.trim() || "",
         bio: profile.bio?.trim() || "",
@@ -324,20 +327,22 @@ export default function StudioScreen() {
         {stats ? <View style={styles.statRow}><View style={styles.stat}><Text style={styles.statNumber}>{stats.plays}</Text><Text style={styles.body}>reproduções registradas</Text></View><View style={styles.stat}><Text style={styles.statNumber}>{stats.followers}</Text><Text style={styles.body}>seguidores</Text></View></View> : null}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Ficha artística</Text>
-          <Text style={styles.body}>Preencha nome público, @, tipo, município, estilo, bio e proposta/público. O servidor bloqueia publicações enquanto a ficha estiver incompleta.</Text>
-          <Field label="Nome artístico ou da banda" value={profile.name || ""} onChangeText={value => setProfile(item => ({ ...item, name: value }))} placeholder="Nome do projeto" />
-          <Field label="@ do projeto" value={profile.handle || ""} onChangeText={value => setProfile(item => ({ ...item, handle: value.replace(/^@/, "") }))} placeholder="seuprojeto" autoCapitalize="none" />
-          <Text style={styles.label}>Tipo de projeto</Text><ChoiceRow values={profileTypes} selected={profile.profileType || "band"} onSelect={value => setProfile(item => ({ ...item, profileType: value }))} />
-          <Field label="Município e UF" value={profile.city || ""} onChangeText={value => setProfile(item => ({ ...item, city: value }))} placeholder="Ex.: Campinas, SP" />
-          <Field label="Estilo musical" value={profile.genre || ""} onChangeText={value => setProfile(item => ({ ...item, genre: value }))} placeholder="Ex.: punk, hardcore" />
-          <Field label="Bio do projeto" value={profile.bio || ""} onChangeText={value => setProfile(item => ({ ...item, bio: value }))} placeholder="Apresente o projeto" multiline />
-          <Field label="Público e proposta" value={profile.manifesto || ""} onChangeText={value => setProfile(item => ({ ...item, manifesto: value }))} placeholder="Quem quer alcançar e o que propõe" multiline />
+          <Text style={styles.body}>Preencha nome da banda, integrantes, e-mail de contato, cidade/UF e as duas confirmações de direitos. Estilo, bio, redes e links são opcionais.</Text>
+          <Field label="Nome da banda" value={profile.name || ""} onChangeText={value => setProfile(item => ({ ...item, name: value }))} placeholder="Nome do projeto" />
+          <Field label="Integrantes" value={profile.members || ""} onChangeText={value => setProfile(item => ({ ...item, members: value }))} placeholder="Nomes e funções na banda" multiline />
+          <Field label="E-mail de contato" value={profile.contactEmail || ""} onChangeText={value => setProfile(item => ({ ...item, contactEmail: value }))} placeholder="contato@suabanda.com" keyboardType="email-address" autoCapitalize="none" />
+          <Field label="Cidade e estado" value={profile.city || ""} onChangeText={value => setProfile(item => ({ ...item, city: value }))} placeholder="Ex.: Campinas, SP" />
+          <Field label="@ do projeto (opcional)" value={profile.handle || ""} onChangeText={value => setProfile(item => ({ ...item, handle: value.replace(/^@/, "") }))} placeholder="gerado automaticamente se vazio" autoCapitalize="none" />
+          <Field label="Estilo musical (opcional)" value={profile.genre || ""} onChangeText={value => setProfile(item => ({ ...item, genre: value }))} placeholder="Ex.: punk, hardcore" />
+          <Field label="Bio e público (opcional)" value={profile.bio || ""} onChangeText={value => setProfile(item => ({ ...item, bio: value }))} placeholder="Apresente o projeto e quem quer alcançar" multiline />
           <Field label="URL do avatar (opcional)" value={profile.avatarUrl || ""} onChangeText={value => { setRemoveAvatarRequested(false); setProfile(item => ({ ...item, avatarUrl: value })); }} placeholder="https://..." keyboardType="url" autoCapitalize="none" />
           {profile.avatarUrl ? <Pressable style={styles.smallButton} onPress={() => setRemoveAvatarRequested(value => !value)}><Text style={styles.smallButtonText}>{removeAvatarRequested ? "Remoção do avatar marcada" : "Solicitar remoção do avatar"}</Text></Pressable> : null}
           <Field label="URL da capa (opcional)" value={profile.coverUrl || ""} onChangeText={value => { setRemoveCoverRequested(false); setProfile(item => ({ ...item, coverUrl: value })); }} placeholder="https://..." keyboardType="url" autoCapitalize="none" />
           {profile.coverUrl ? <Pressable style={styles.smallButton} onPress={() => setRemoveCoverRequested(value => !value)}><Text style={styles.smallButtonText}>{removeCoverRequested ? "Remoção da capa marcada" : "Solicitar remoção da capa"}</Text></Pressable> : null}
           <Field label="Instagram (opcional)" value={profile.instagramUrl || ""} onChangeText={value => setProfile(item => ({ ...item, instagramUrl: value }))} placeholder="https://instagram.com/..." keyboardType="url" autoCapitalize="none" />
           <Field label="Bandcamp (opcional)" value={profile.bandcampUrl || ""} onChangeText={value => setProfile(item => ({ ...item, bandcampUrl: value }))} placeholder="https://...bandcamp.com" keyboardType="url" autoCapitalize="none" />
+          <Pressable onPress={() => setProfile(item => ({ ...item, distributionConsentAccepted: !item.distributionConsentAccepted }))} style={styles.rememberRow}><View style={[styles.checkbox, profile.distributionConsentAccepted && styles.checkboxChecked]}><Text style={styles.check}>{profile.distributionConsentAccepted ? "✓" : ""}</Text></View><Text style={styles.body}>Autorizo a CENA a divulgar e distribuir os conteúdos que eu disponibilizar no app.</Text></Pressable>
+          <Pressable onPress={() => setProfile(item => ({ ...item, authorshipDeclared: !item.authorshipDeclared }))} style={styles.rememberRow}><View style={[styles.checkbox, profile.authorshipDeclared && styles.checkboxChecked]}><Text style={styles.check}>{profile.authorshipDeclared ? "✓" : ""}</Text></View><Text style={styles.body}>Declaro que só publicarei músicas de autoria da banda ou devidamente autorizadas.</Text></Pressable>
           <Text style={styles.body}>Para manter o apoio financeiro inativo até informar destinos reais, os campos de Pix/apoio não são habilitados nesta tela.</Text>
           <Pressable style={styles.primaryButton} onPress={() => void saveArtistProfile()} disabled={busy || !user}><Text style={styles.buttonText}>{busy ? "Salvando…" : profile.id ? "Salvar alterações da ficha" : "Criar ficha artística"}</Text></Pressable>
           <View style={[styles.readiness, readiness.complete && styles.readinessComplete]}><Text style={styles.readinessTitle}>{readiness.complete ? "Perfil completo" : "Faltam campos obrigatórios"}</Text><Text style={styles.body}>{(readiness.complete ? ["Tudo pronto para usar os recursos de publicação."] : (profileMissingLocal.length ? profileMissingLocal : readiness.missing)).join(" · ")}</Text></View>

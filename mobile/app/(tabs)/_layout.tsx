@@ -5,9 +5,10 @@ export default function TabLayout() {
   return (
     <Tabs screenOptions={{
       headerShown: false,
+      tabBarPosition: "top",
       tabBarActiveTintColor: theme.lime,
       tabBarInactiveTintColor: theme.muted,
-      tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.line, height: 58, paddingTop: 5, paddingBottom: 4 },
+      tabBarStyle: { backgroundColor: theme.surface, borderBottomColor: theme.line, borderTopColor: "transparent", height: 58, paddingTop: 5, paddingBottom: 4 },
       tabBarLabelStyle: { fontSize: 10, fontWeight: "700" },
       sceneStyle: { backgroundColor: theme.background },
     }}>

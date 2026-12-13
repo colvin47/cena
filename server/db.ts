@@ -203,24 +203,25 @@ export async function getArtistByOwnerId(ownerId: number) {
   return result[0];
 }
 
-export async function createArtistProfile(ownerId: number, input: { name: string; handle: string; city: string; genre?: string; bio?: string; profileType?: "solo" | "band" | "mc" | "producer" | "dj" | "collective" | "label" | "venue"; manifesto?: string; avatarUrl?: string; coverUrl?: string; supportUrl?: string; pixUrl?: string; merchUrl?: string; instagramUrl?: string; bandcampUrl?: string }) {
+export async function createArtistProfile(ownerId: number, input: { name: string; handle: string; city: string; contactEmail: string; members: string; distributionConsentAccepted: true; authorshipDeclared: true; genre?: string; bio?: string; profileType?: "solo" | "band" | "mc" | "producer" | "dj" | "collective" | "label" | "venue"; manifesto?: string; avatarUrl?: string; coverUrl?: string; supportUrl?: string; pixUrl?: string; merchUrl?: string; instagramUrl?: string; bandcampUrl?: string }) {
   const db = await getDb();
   if (!db) return null;
   const existing = await getArtistByOwnerId(ownerId);
   if (existing) return existing;
-  const result = await db.insert(artists).values({ ownerId, name: input.name, handle: input.handle, city: input.city, genre: input.genre || null, bio: input.bio || null, profileType: input.profileType || "solo", manifesto: input.manifesto || null, avatarUrl: input.avatarUrl || null, coverUrl: input.coverUrl || null, supportUrl: input.supportUrl || null, pixUrl: input.pixUrl || null, merchUrl: input.merchUrl || null, instagramUrl: input.instagramUrl || null, bandcampUrl: input.bandcampUrl || null });
+  const now = new Date();
+  const result = await db.insert(artists).values({ ownerId, name: input.name, handle: input.handle, city: input.city, contactEmail: input.contactEmail, members: input.members, distributionConsentAt: now, authorshipDeclarationAt: now, genre: input.genre || null, bio: input.bio || null, profileType: input.profileType || "band", manifesto: input.manifesto || null, avatarUrl: input.avatarUrl || null, coverUrl: input.coverUrl || null, supportUrl: input.supportUrl || null, pixUrl: input.pixUrl || null, merchUrl: input.merchUrl || null, instagramUrl: input.instagramUrl || null, bandcampUrl: input.bandcampUrl || null });
   const created = await db.select().from(artists).where(eq(artists.id, Number(result[0].insertId))).limit(1);
   return created[0] ?? null;
 }
 
-export async function updateArtistProfile(ownerId: number, input: { name?: string; handle?: string; city?: string; genre?: string; bio?: string; profileType?: "solo" | "band" | "mc" | "producer" | "dj" | "collective" | "label" | "venue"; manifesto?: string; avatarUrl?: string | null; coverUrl?: string | null; instagramUrl?: string; bandcampUrl?: string; supportUrl?: string; pixUrl?: string; merchUrl?: string }) {
+export async function updateArtistProfile(ownerId: number, input: { name?: string; handle?: string; city?: string; contactEmail?: string; members?: string; genre?: string; bio?: string; profileType?: "solo" | "band" | "mc" | "producer" | "dj" | "collective" | "label" | "venue"; manifesto?: string; avatarUrl?: string | null; coverUrl?: string | null; instagramUrl?: string; bandcampUrl?: string; supportUrl?: string; pixUrl?: string; merchUrl?: string }) {
   const db = await getDb();
   if (!db) return null;
   const existing = await getArtistByOwnerId(ownerId);
   if (!existing) return null;
   const media = resolveArtistProfileMedia(existing, input);
   const patch: Record<string, unknown> = { ...media, updatedAt: new Date() };
-  for (const field of ["name", "handle", "city", "profileType"] as const) {
+  for (const field of ["name", "handle", "city", "contactEmail", "members", "profileType"] as const) {
     if (input[field] !== undefined) patch[field] = input[field];
   }
   for (const field of ["genre", "bio", "manifesto", "instagramUrl", "bandcampUrl", "supportUrl", "pixUrl", "merchUrl"] as const) {

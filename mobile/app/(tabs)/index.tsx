@@ -106,6 +106,30 @@ export default function DiscoverScreen() {
         <Text style={styles.subtitle}>Comece pela sua cidade. Pesquise qualquer artista, faixa ou estilo pelo Brasil.</Text>
       </View>
 
+      <View style={styles.quickCard}>
+        <Text style={styles.quickEyebrow}>ACESSO RÁPIDO PARA TESTE</Text>
+        <Text style={styles.quickTitle}>Explore o CENA sem precisar pesquisar</Text>
+        <Text style={styles.quickCopy}>Use estes atalhos para conhecer as telas principais. A busca continua disponível logo abaixo.</Text>
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickButton} onPress={() => router.push("/(tabs)/agenda" as never)} accessibilityRole="button">
+            <Text style={styles.quickButtonTitle}>Agenda</Text>
+            <Text style={styles.quickButtonCopy}>Eventos e encontros</Text>
+          </Pressable>
+          <Pressable style={styles.quickButton} onPress={() => router.push("/(tabs)/library" as never)} accessibilityRole="button">
+            <Text style={styles.quickButtonTitle}>Salvos</Text>
+            <Text style={styles.quickButtonCopy}>Biblioteca e player</Text>
+          </Pressable>
+          <Pressable style={styles.quickButton} onPress={() => router.push("/(tabs)/account" as never)} accessibilityRole="button">
+            <Text style={styles.quickButtonTitle}>Conta</Text>
+            <Text style={styles.quickButtonCopy}>Ouvinte e artista</Text>
+          </Pressable>
+          <Pressable style={styles.quickButton} onPress={() => { setSearch(""); setGenre("Tudo"); setRefreshKey(value => value + 1); }} accessibilityRole="button">
+            <Text style={styles.quickButtonTitle}>Descobrir</Text>
+            <Text style={styles.quickButtonCopy}>Amostra do catálogo</Text>
+          </Pressable>
+        </View>
+      </View>
+
       <View style={styles.cityCard}>
         <Text style={styles.fieldLabel}>CIDADE PARA CONTEXTUALIZAR A DESCOBERTA · OPCIONAL</Text>
         <View style={styles.cityRow}>
@@ -179,6 +203,14 @@ const styles = StyleSheet.create({
   eyebrow: { color: theme.coral, fontSize: 10, fontWeight: "900", letterSpacing: 1.5 },
   hero: { color: theme.text, fontSize: 34, lineHeight: 38, fontWeight: "900", letterSpacing: -1.2 },
   subtitle: { color: theme.muted, fontSize: 13, lineHeight: 19, maxWidth: 310 },
+  quickCard: { gap: 8, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: "rgba(242,56,90,0.35)", backgroundColor: "rgba(242,56,90,0.09)" },
+  quickEyebrow: { color: theme.peach, fontSize: 9, fontWeight: "900", letterSpacing: 1.2 },
+  quickTitle: { color: theme.text, fontSize: 17, fontWeight: "900" },
+  quickCopy: { color: theme.muted, fontSize: 11, lineHeight: 16 },
+  quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  quickButton: { width: "48%", minHeight: 58, padding: 10, justifyContent: "center", borderRadius: 11, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
+  quickButtonTitle: { color: theme.lime, fontSize: 12, fontWeight: "900" },
+  quickButtonCopy: { color: theme.muted, fontSize: 9, marginTop: 3 },
   cityCard: { backgroundColor: theme.surface, borderColor: theme.line, borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
   fieldLabel: { color: theme.lavender, fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
   cityRow: { flexDirection: "row", alignItems: "center", gap: 8 },

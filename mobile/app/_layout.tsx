@@ -1,6 +1,6 @@
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import "react-native-reanimated";
 import { CenaAudioProvider } from "@/hooks/CenaAudio";
 import { LocalCityProvider } from "@/hooks/LocalCity";
@@ -33,7 +33,9 @@ export default function RootLayout() {
                 <Stack.Screen name="studio" />
                 <Stack.Screen name="modal" options={{ presentation: "modal" }} />
               </Stack>
-              <MiniPlayer />
+              <SafeAreaView edges={["bottom"]} style={{ backgroundColor: theme.surface }}>
+                <MiniPlayer />
+              </SafeAreaView>
             </ThemeProvider>
           </CenaAudioProvider>
         </LocalLibraryProvider>
