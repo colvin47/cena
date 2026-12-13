@@ -51,7 +51,7 @@ describe("artist profile and credit mutations", () => {
   });
 
   it("allows event edits when the artist profile is complete", async () => {
-    vi.spyOn(database, "getArtistByOwnerId").mockResolvedValue({ name: "Projeto", handle: "@projeto", profileType: "band", city: "Campinas, SP", genre: "punk", bio: "Banda independente de punk", manifesto: "Shows DIY" } as any);
+    vi.spyOn(database, "getArtistByOwnerId").mockResolvedValue({ name: "Projeto", handle: "@projeto", profileType: "band", city: "Campinas, SP", contactEmail: "artist@example.com", members: "Pessoa 1, Pessoa 2", distributionConsentAt: new Date(), authorshipDeclarationAt: new Date(), genre: "punk", bio: "Banda independente de punk", manifesto: null } as any);
     const update = vi.spyOn(database, "updateArtistEvent").mockResolvedValue({ id: 9 } as any);
     await expect(callerFor("artist").scene.updateEvent({ id: 9, name: "Show", venue: "Casa", city: "Campinas, SP", eventDate: "2026-12-07T20:00:00.000Z" })).resolves.toMatchObject({ persisted: true, event: { id: 9 } });
     expect(update).toHaveBeenCalledOnce();
