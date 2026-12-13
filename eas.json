@@ -1,0 +1,25 @@
+{
+  "cli": {
+    "version": ">= 10.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_CENA_API_BASE_URL": "https://cenaweb-yk7wg6ps.manus.space"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "env": {
+        "EXPO_PUBLIC_CENA_API_BASE_URL": "https://cenaweb-yk7wg6ps.manus.space"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  }
+}
